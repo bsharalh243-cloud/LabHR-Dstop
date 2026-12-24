@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Generated Windows offline bundle and local operational data
+/windows-offline/web-app/
+/windows-offline/data/
+/data/
+/release/
+*.accdb
+*.laccdb
+LabHR_DB.db.json

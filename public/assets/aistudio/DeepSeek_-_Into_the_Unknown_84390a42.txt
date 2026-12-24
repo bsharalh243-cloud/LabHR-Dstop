@@ -1,0 +1,1134 @@
+🏢 نظام شؤون الأفراد الكامل في Access — بناء خطوة بخطوة
+صديقي، قرار ممتاز! نظام شؤون الأفراد من أنسب المشاريع لـ Access، لأنه يعتمد على بيانات مترابطة (موظف ↔ إدارة ↔ وظيفة ↔ راتب ↔ إجازة…). سأبني معك نظاماً احترافياً متكاملاً، لكن على 7 مراحل مرتبة، لا نبني كل شيء دفعة واحدة. سنبدأ اليوم بالمرحلة الأولى بأدق التفاصيل العربية.
+
+🗺️ أولاً: خريطة النظام الكامل (ما سنبنيه معاً)
+نظام شؤون الأفراد الاحترافي يتكون من 7 وحدات، كل وحدة لها جداول ونماذج وتقارير:
+
+#	الوحدة	ما تحتويه
+1	الهيكل التنظيمي والموظفين	الإدارات، المناصب، بيانات الموظفين، المؤهلات، الخبرات
+2	العقود والبدلات	العقود، الراتب الأساسي، البدلات (سكن/مواصلات/طبيعة عمل)
+3	الحضور والانصراف	سجل يومي، التأخير، الغياب، الوقت الإضافي
+4	الإجازات	أنواع الإجازات، الأرصدة، الطلبات والموافقات
+5	الرواتب	كشف الرواتب الشهري، الخصومات، التأمينات، صافي الراتب، القسائم
+6	المكافآت والجزاءات والسلف	المكافآت، الجزاءات، السلف والتقسيط
+7	التقارير ولوحة المعلومات	كشوف الموظفين، الرواتب، الحضور، نهاية الخدمة، Dashboard
+الجداول الإجمالية (20 جدولاً) — نظرة شاملة
+هذه خريطة كاملة لتطمئن، ثم ننفذ تدريجياً:
+
+الجدول	الغرض
+tblDepartments	الإدارات/الأقسام
+tblPositions	المناصب الوظيفية
+tblEmployees	البيانات الأساسية للموظفين
+tblQualifications	المؤهلات العلمية
+tblExperience	الخبرات السابقة
+tblDocuments	المستندات الثبوتية (هوية، جواز…)
+tblContracts	العقود
+tblAllowances	البدلات
+tblAttendance	الحضور والانصراف
+tblLeaveTypes	أنواع الإجازات
+tblLeaves	طلبات الإجازات
+tblLeaveBalance	أرصدة الإجازات
+tblPayroll	كشف الرواتب الشهري
+tblBonuses	المكافآت
+tblPenalties	الجزاءات
+tblAdvances	السلف
+tblTraining	الدورات التدريبية
+tblEvaluations	تقييم الأداء
+tblUsers	مستخدمو النظام والصلاحيات
+tblSettings	إعدادات النظام (اسم الشركة، العملة…)
+🧭 منهجية العمل (مهم جداً)
+نبني جدولاً → نختبره → نربطه → ننتقل للذي بعده. لا تبني كل الجداول ثم تكتشف خطأ.
+
+أسماء الحقول بالإنجليزية + تسمية توضيحية عربية. هذا يسهّل VBA ويُظهر لك العربية في النماذج والتقارير. (مثال: EmployeeName تسميتها اسم الموظف).
+
+كل جدول له مفتاح أساسي AutoNumber.
+
+قبل أي خطوة كبيرة، خذ نسخة احتياطية.
+
+▶️ المرحلة الأولى: الهيكل التنظيمي والموظفين
+هذه المرحلة تنتج 3 جداول أساسية: الإدارات، المناصب، الموظفين. كل ما سيأتي بعدها يعتمد عليها.
+
+📁 الخطوة 1: إنشاء قاعدة البيانات
+افتح Access.
+
+من الشاشة الأولى اختر قاعدة بيانات فارغة (Blank Database).
+
+في خانة اسم الملف اكتب: HR_System.
+
+اضغط إنشاء.
+
+سيظهر جدول افتراضي اسمه Table1 — أغلقه دون حفظ (اضغط X على علامة تبويبه، واختر "لا" إذا سألك عن الحفظ).
+
+💡 احفظ القاعدة في مجلد مخصص مثل D:\HR_System\، لا على سطح المكتب. ستنسخها كثيراً للاحتياطي.
+
+🗂️ الخطوة 2: إنشاء جدول الإدارات tblDepartments
+أ) فتح مصمم الجدول
+من الشريط العلوي اضغط إنشاء.
+
+في مجموعة "الجداول"، اضغط تصميم الجدول (Table Design).
+
+ستظهر لك نافذة عرض التصميم بشبكة فارغة، وأعمدتها: اسم الحقل / نوع البيانات / الوصف.
+
+ب) أدخل الحقول التالية بالضبط
+اسم الحقل	نوع البيانات	حجم الحقل	مطلوب	مفهرس
+DepartmentID	ترقيم تلقائي	Long Integer	نعم	نعم (بلا تكرار)
+DepartmentName	نص قصير	100	نعم	نعم (تكرار مسموح)
+DepartmentCode	نص قصير	10	نعم	نعم (بلا تكرار)
+ParentDepartmentID	رقم	Long Integer	لا	نعم (تكرار مسموح)
+ManagerID	رقم	Long Integer	لا	نعم (تكرار مسموح)
+Location	نص قصير	100	لا	لا
+Phone	نص قصير	20	لا	لا
+Notes	نص طويل	—	لا	لا
+ج) طريقة التنفيذ بالتفصيل
+الحقل الأول:
+
+في عمود اسم الحقل اكتب: DepartmentID
+
+في نوع البيانات اختر: ترقيم تلقائي (AutoNumber).
+
+اترك الوصف فارغاً مؤقتاً.
+
+حدد الصف (انقر على رأس الصف من اليسار).
+
+من الشريط اضغط المفتاح الأساسي (Primary Key) — ستظهر أيقونة مفتاح بجانب الاسم. ✅
+
+الحقل الثاني:
+
+DepartmentName → نص قصير.
+
+في الأسفل، في خصائص الحقل (Field Properties)، اذهب إلى حجم الحقل واكتب 100.
+
+مطلوب → اختر نعم.
+
+مفهرس → اختر نعم (تكرار مسموح).
+
+الحقل الثالث:
+
+DepartmentCode → نص قصير، حجم 10.
+
+مطلوب → نعم.
+
+مفهرس → نعم (بلا تكرار) — لأن رمز الإدارة يجب أن يكون فريداً.
+
+الحقل الرابع والخامس:
+
+ParentDepartmentID → رقم، حجم Long Integer، مفهرس نعم (تكرار مسموح).
+
+ManagerID → رقم، حجم Long Integer، مفهرس نعم (تكرار مسموح).
+
+(لاحقاً سيصبح هذان مفتاحين أجنبيين إلى نفس الجدول وإلى tblEmployees).
+
+الحقل السادس والسابع والثامن:
+
+Location → نص قصير 100.
+
+Phone → نص قصير 20.
+
+Notes → نص طويل.
+
+د) إضافة تسميات عربية (Caption) — مهمة لجمال الواجهة
+لكل حقل، اضغط عليه في عرض التصميم ثم في الأسفل، في خصائص الحقل، ابحث عن خاصية التسمية التوضيحية (Caption) واكتب التسمية العربية:
+
+اسم الحقل	التسمية التوضيحية
+DepartmentID	رقم الإدارة
+DepartmentName	اسم الإدارة
+DepartmentCode	رمز الإدارة
+ParentDepartmentID	الإدارة الأم
+ManagerID	مدير الإدارة
+Location	الموقع
+Phone	الهاتف
+Notes	ملاحظات
+هـ) الحفظ
+اضغط Ctrl + S.
+
+سيطلب منك الاسم → اكتب: tblDepartments.
+
+اضغط موافق (OK).
+
+سيظهر تنبيه "لا يوجد مفتاح أساسي؟" — لكنك ضبطته، فلن يظهر.
+
+أغلق الجدول (X).
+
+و) اختبار سريع
+في جزء التنقل (Navigation Pane) ستجد tblDepartments.
+
+انقر عليه نقراً مزدوجاً → يفتح في عرض ورقة البيانات.
+
+أضف سطراً تجريبياً: الإدارة المالية / FIN … ثم احذفه لاحقاً (لأننا نختبر فقط).
+
+إن حفظ بنجاح → الجدول سليم ✅.
+
+💼 الخطوة 3: إنشاء جدول المناصب tblPositions
+بعد نفس الأسلوب (إنشاء > تصميم الجدول)، أدخل هذه الحقول:
+
+اسم الحقل	نوع البيانات	حجم الحقل	مطلوب	مفهرس	التسمية
+PositionID	ترقيم تلقائي	Long Integer	نعم	نعم	رقم المنصب
+PositionName	نص قصير	100	نعم	نعم (تكرار مسموح)	اسم المنصب
+DepartmentID	رقم	Long Integer	نعم	نعم (تكرار مسموح)	الإدارة
+JobGrade	نص قصير	20	لا	لا	الدرجة الوظيفية
+MinSalary	عملة	—	لا	لا	الحد الأدنى للراتب
+MaxSalary	عملة	—	لا	لا	الحد الأعلى للراتب
+JobDescription	نص طويل	—	لا	لا	الوصف الوظيفي
+اجعل PositionID مفتاحاً أساسياً (نفس الخطوات).
+
+DepartmentID سيكون لاحقاً مفتاحاً أجنبياً إلى tblDepartments.
+
+احفظ باسم tblPositions.
+
+👤 الخطوة 4: إنشاء جدول الموظفين tblEmployees — الجدول الأهم
+هذا الجدول المركزي في النظام. سأعطيك الحقول الأساسية فقط في هذه المرحلة (المؤهلات والخبرات والمستندات تأتي في جداول منفصلة — قاعدة التطبيع!).
+
+الحقول
+اسم الحقل	نوع البيانات	حجم الحقل	تسمية	ملاحظات
+EmployeeID	ترقيم تلقائي	Long Integer	رقم الموظف	مفتاح أساسي
+EmployeeCode	نص قصير	20	الرقم الوظيفي	مفهرس: نعم (بلا تكرار)
+FullName	نص قصير	150	الاسم الكامل	مطلوب: نعم، مفهرس: نعم
+NationalID	نص قصير	30	رقم الهوية	مفهرس: نعم (بلا تكرار)
+Nationality	نص قصير	50	الجنسية	
+Gender	نص قصير	10	الجنس	(ذكر/أنثى) — أو استخدم معالج البحث
+BirthDate	تاريخ/وقت	—	تاريخ الميلاد	التنسيق: dd/mm/yyyy
+MaritalStatus	نص قصير	20	الحالة الاجتماعية	
+Mobile	نص قصير	20	الجوال	
+Phone	نص قصير	20	الهاتف	
+Email	نص قصير	100	البريد الإلكتروني	
+Address	نص طويل	—	العنوان	
+HireDate	تاريخ/وقت	—	تاريخ التعيين	مطلوب: نعم
+DepartmentID	رقم	Long Integer	الإدارة	مفتاح أجنبي
+PositionID	رقم	Long Integer	المنصب	مفتاح أجنبي
+DirectManagerID	رقم	Long Integer	المدير المباشر	مفتاح أجنبي إلى نفس الجدول (علاقة ذاتية)
+EmploymentType	نص قصير	30	نوع التوظيف	(دائم/مؤقت/تحت التجربة)
+BasicSalary	عملة	—	الراتب الأساسي	
+BankName	نص قصير	100	اسم البنك	
+BankAccount	نص قصير	50	رقم الحساب	
+Status	نص قصير	20	الحالة	(نشط/موقوف/منتهي) — القيمة الافتراضية: نشط
+Photo	مرفق	—	الصورة	(Attachment)
+Notes	نص طويل	—	ملاحظات	
+خطوات مهمة إضافية
+1. القيم الافتراضية (Default Value):
+
+على حقل Status: في خصائص الحقل، في القيمة الافتراضية اكتب: "نشط" (مع علامات التنصيص).
+
+على EmploymentType: اكتب "دائم".
+
+على HireDate: اكتب Date() — يضع تاريخ اليوم تلقائياً.
+
+على Status قد تستفيد من قائمة قيم عبر خاصية مصدر الصف؟ لا، هذه للنماذج. في الجدول، اتركه حراً.
+
+2. قاعدة التحقق (Validation Rule):
+
+على حقل BasicSalary: في قاعدة التحقق اكتب: >=0، وفي نص التحقق اكتب: الراتب لا يمكن أن يكون سالباً.
+
+على Email (اختياري): Like "*@*.*" مع نص تحقق: أدخل بريداً إلكترونياً صحيحاً.
+
+3. قناع الإدخال (Input Mask) — اختياري:
+
+على NationalID: يمكنك تخطيه وتركه نصاً حراً.
+
+4. الحفظ:
+
+Ctrl+S → الاسم tblEmployees → موافق.
+
+🔗 الخطوة 5: إنشاء العلاقات (المهمة الحاسمة)
+هذه الخطوة تجعل الجداول تعمل كمنظومة، ويستفيد منها Access لاحقاً في الاستعلامات والنماذج.
+
+أ) فتح نافذة العلاقات
+من الشريط: أدوات قاعدة البيانات (Database Tools).
+
+اضغط العلاقات (Relationships).
+
+تظهر نافذة فارغة، وفيها مربع حوار إظهار الجدول (Show Table).
+
+حدد tblDepartments، tblPositions، tblEmployees (اضغط Ctrl لتحديد الثلاثة).
+
+اضغط إضافة ثم إغلاق.
+
+ستظهر الجداول الثلاثة في النافذة. رتّبها: Departments يساراً، Positions وسطاً، Employees يميناً.
+
+ب) علاقة الإدارات ↔ المناصب (واحد لمتعدد)
+من tblDepartments، اسحب DepartmentID وأفلته فوق DepartmentID في tblPositions.
+
+سيظهر مربع تحرير العلاقة (Edit Relationships).
+
+تحقق:
+
+نوع الجدول: واحد لمتعدد (One-To-Many) — سيظهر تلقائياً.
+
+✅ ضع علامة على:
+
+فرض التكامل المرجعي (Enforce Referential Integrity).
+
+تتالي تحديث الحقول ذات الصلة (Cascade Update Related Fields).
+
+اترك تتالي حذف السجلات ذات الصلة بدون علامة (⚠️ خطير على المناصب).
+
+اضغط إنشاء (Create).
+
+ج) علاقة الإدارات ↔ الموظفين
+اسحب DepartmentID من tblDepartments إلى tblEmployees.
+
+نفس الإعدادات → إنشاء.
+
+د) علاقة المناصب ↔ الموظفين
+اسحب PositionID من tblPositions إلى tblEmployees.
+
+نفس الإعدادات → إنشاء.
+
+هـ) علاقة الموظف بنفسه (المدير المباشر)
+من tblEmployees، اسحب EmployeeID وأفلته فوق DirectManagerID في نفس الجدول.
+
+سيظهر مربع تحرير العلاقة. في الجدول/الاستعلام المرتبط تأكد أنه tblEmployees.
+
+ضع فرض التكامل المرجعي.
+
+اترك تتالي تحديث بدون علامة (لأن تعديل رقم موظف قد يعقّد السلسلة).
+
+اضغط إنشاء.
+
+و) علاقة الإدارة بمديرها (اختياري متقدم)
+اسحب ManagerID في tblDepartments إلى EmployeeID في tblEmployees. ضع التكامل المرجعي بدون تتالي.
+
+⚠️ إن ظهرت رسالة تعارض دائرية، تجاوزها بالنقر على إنشاء — Access يسمح بها في بعض الحالات، وإن رفضها اتركها وستُدار عبر النماذج.
+
+ز) الحفظ
+Ctrl + S لإغلاق نافذة العلاقات بعد الحفظ.
+
+ستظهر خطوط العلاقة كالتالي:
+
+tblDepartments —1——∞— tblPositions —1——∞— tblEmployees
+
+tblDepartments —1——∞— tblEmployees
+
+tblEmployees —1——∞— tblEmployees (ذاتية)
+
+✅ اختبار المرحلة الأولى
+قبل الانتقال، تأكد من:
+
+الاختبار	النتيجة المتوقعة
+tblDepartments يفتح ويقبل إدخالاً	✅
+tblPositions يفتح، ولا يقبل DepartmentID غير موجود في tblDepartments	✅ (فضل التكامل المرجعي)
+tblEmployees يفتح، ولا يقبل منصباً غير موجود	✅
+حذف إدارة لها مناصب → Access يرفض	✅ (هذا صحيح ومطلوب)
+إدخال سجل في tblEmployees بكل الحقول	✅
+خطوة عملية الآن: أدخل بيانات وهمية في الجداول الثلاثة (3 إدارات، 5 مناصب، 5 موظفين) — لتتمكن من اختبار النماذج والتقارير لاحقاً.
+
+🎯 المرحلة القادمة
+بعد أن تُنجز هذه المرحلة وتخبرني "تمت بنجاح"، ننتقل إلى:
+
+المرحلة الثانية: النماذج الأساسية
+frmDepartments — إدارة الإدارات.
+
+frmPositions — إدارة المناصب.
+
+frmEmployees — الواجهة الرئيسية للموظفين (مفردة، مع صورة، مع قوائم منسدلة للإدارة والمنصب والمدير).
+
+frmEmployeeSearch — واجهة بحث وفلترة الموظفين.
+
+المرحلة الثالثة: المؤهلات والخبرات والمستندات
+جداول فرعية + نماذج فرعية داخل frmEmployees.
+
+المرحلة الرابعة: العقود والبدلات
+المرحلة الخامسة: الحضور والإجازات
+المرحلة السادسة: الرواتب (القلب النابض)
+المرحلة السابعة: التقارير ولوحة المعلومات
+💬 رسالة لك
+صديقي، لا تستعجل. هذه المرحلة (الجداول الثلاثة) هي الأساس. أتقنها، وتأكد من العلاقات، واختبرها ببيانات وهمية. عندما تنتهي:
+
+أخبرني "تمت المرحلة 1".
+
+أخبرني بأي رسالة خطأ ظهرت (لو ظهرت) — وستحلها معي.
+
+أخبرني بأي أسماء مختلفة استخدمتها (إن غيّرت شيئاً).
+
+ثم نبدأ المرحلة الثانية فوراً بنفس التفصيل العربي الدقيق. 💪
+
+سؤال الآن: هل تريد أن نضيف حقولاً إضافية في tblEmployees خاصة بشركتك (مثل: رقم التأمينات، رقم الجواز، تاريخ انتهاء الإقامة، الرقم الضريبي…) قبل أن نحفظ ونكمل؟ إذا نعم، أخبرني بها وسأضيفها لك بمواصفاتها الصحيحة.
+
+ماذا يمكنك أن تضيفه غير  رقم التأمين ورقم الجواز وتاريخ إنتهاء الإقامة والرقم الضريبي 
+لا أريدها كلها 
+هل لديك أشياء غيرها؟ 
+أريد أشياء مهمة تكون في أنظمة الشركات الكبيرة والصغيرة 
+The user wants additional important fields for the employees table beyond the ones they mentioned (insurance number, passport number, residency expiry, tax number). They want things that are important in HR systems for both large and small companies.
+
+Let me think comprehensively about what real HR systems have:
+
+Personal/Identity fields:
+
+Place of birth (مكان الميلاد)
+
+Religion (الديانة) - used in some Arab countries
+
+Blood type (فصيلة الدم) - emergency
+
+Mother's name (اسم الأم) - used in some countries for identification
+
+ID issue date and place (تاريخ ومكان إصدار الهوية)
+
+ID expiry date (تاريخ انتهاء الهوية) - important!
+
+Contact/Emergency:
+
+Emergency contact name (اسم جهة الاتصال للطوارئ)
+
+Emergency contact phone (هاتف الطوارئ)
+
+Emergency contact relation (صلة القرابة)
+
+Alternative mobile
+
+WhatsApp/other
+
+Employment details:
+
+Employee photo (already there)
+
+Work permit number (رقم رخصة العمل) - important for expats
+
+Sponsorship (الكفيل)
+
+Probation end date (تاريخ انتهاء فترة التجربة) - very important
+
+Confirmation date (تاريخ التثبيت)
+
+Contract start/end dates
+
+Grade/Level (الدرجة/المستوى)
+
+Cost center (مركز التكلفة)
+
+Branch (الفرع)
+
+Work location
+
+Shift (الوردية)
+
+Reporting to (already there as DirectManagerID)
+
+Employee status (already there)
+
+Resignation date / termination date
+
+Termination reason
+
+Financial:
+
+Basic salary (already there)
+
+IBAN (رقم الآيبان) - separate from account number
+
+Bank branch
+
+Salary payment method
+
+GOSI/social insurance (already excluded by user)
+
+End of service provision (مخصص نهاية الخدمة)
+
+Education/Qualifications:
+
+These go in separate table, but a summary field could be useful
+
+Highest qualification (أعلى مؤهل)
+
+Health:
+
+Health insurance number (رقم التأمين الصحي) - NOT the social insurance the user excluded. This is medical insurance. Very important.
+
+Health insurance provider
+
+Health insurance expiry date
+
+Blood type
+
+System/Audit fields:
+
+CreatedBy (أنشأه)
+
+CreatedDate (تاريخ الإنشاء)
+
+ModifiedBy (عدّله)
+
+ModifiedDate (تاريخ التعديل)
+
+IsActive (نشط)
+
+Documents:
+
+Document checklist status
+
+These go in separate table but a "documents complete" flag might help
+
+Other HR-specific:
+
+Employee category (فئة الموظف: سعودي/وافد - or national/expat)
+
+Marital status (already)
+
+Number of dependents (عدد المعالين) - affects insurance
+
+Spouse name (اسم الزوج/الزوجة)
+
+Spouse working? (هل يعمل الزوج/الزوجة) - affects insurance
+
+Military status (الموقف من التجنيد) - in some countries
+
+Driving license number (رقم رخصة القيادة)
+
+Driving license expiry
+
+Car plate (if company car) - no, that's fleet management
+
+Email (already)
+
+Personal email vs work email
+
+Extension number (رقم التحويلة الداخلية)
+
+Work phone
+
+Attendance/Time:
+
+Fingerprint ID (رقم البصمة) - very important for integration with attendance systems
+
+Leave balance - goes in separate table
+
+Annual leave days entitlement (استحقاق الإجازة السنوية)
+
+Shift pattern
+
+Training/Certifications:
+
+Goes in separate table but "requires training" flag
+
+Professional licenses (رخصة مهنية) - expiry
+
+Performance:
+
+Goes in separate table
+
+Career:
+
+Previous position
+
+Promotion date
+
+Career path
+
+Recruitment:
+
+Source of recruitment (مصدر التوظيف: إعلان، ترشيح، وكالة)
+
+Interview score
+
+Application date (تاريخ التقديم)
+
+Hiring manager
+
+Let me categorize the most important ones that would be genuinely useful in both large and small companies:
+
+Critical (must have):
+
+Fingerprint ID (رقم البصمة) - for attendance integration
+
+ID expiry date (تاريخ انتهاء الهوية) - legal compliance
+
+Probation end date (تاريخ انتهاء فترة التجربة)
+
+Emergency contact name/phone/relation
+
+Health insurance number + expiry
+
+IBAN (for salary transfer)
+
+Number of dependents (for insurance)
+
+Employee category (سعودي/وافد or similar)
+
+Work permit number (for expats) - user excluded residency but work permit is different
+
+Created/Modified audit fields
+
+Very useful:
+
+Place of birth
+
+Blood type
+
+Personal email vs work email
+
+Extension number
+
+Highest qualification (summary)
+
+Annual leave entitlement
+
+Shift
+
+Branch/Cost center
+
+Termination date/reason
+
+Confirmation date
+
+Recruitment source
+
+Military status (in some countries)
+
+Driving license
+
+Professional license + expiry
+
+Let me present this in an organized way. The user asked "هل لديك أشياء غيرها؟" so they want suggestions. I should present them organized by category with clear rationale for each, and let them choose.
+
+I should present a good organized list, not overwhelming. Let me group into:
+
+حقول قانونية/تنظيمية حرجة
+
+حقول التواصل والطوارئ
+
+حقول التوظيف الإدارية
+
+حقول مالية
+
+حقول الحضور والتكامل
+
+حقول النظام والتدقيق
+
+حقول اختيارية حسب البلد
+
+Let me be careful: the user excluded 4 specific things (insurance number, passport, residency expiry, tax number). I should respect that and not sneak them back in. Actually wait - "رقم التأمين" could mean social insurance OR medical insurance. The user said "رقم التأمين" - this likely refers to social insurance (GOSI in Saudi or similar). Medical insurance is different and is genuinely useful. I should clarify this distinction - offering medical insurance separately as it's different from what they excluded.
+
+Let me write a comprehensive but organized response. Should be detailed as they want but not overwhelming. Use tables and clear reasoning for each.
+
+Let me format this well with priorities so they can choose.
+
+➕ حقول إضافية مقترحة لجدول الموظفين — ما تحتاجه الشركات فعلاً
+صديقي، سؤالك ذكي. الحقول التي استبعدتها (رقم التأمين، الجواز، الإقامة، الرقم الضريبي) فعلاً ليست جوهرية لكل الشركات. لكن هناك حقول توجد في كل نظام شؤون أفراد محترف، سواءً شركة صغيرة أو كبيرة، لأنها إما قانونية أو تشغيلية أو لأمن البيانات. سأعرضها عليك مصنّفة حسب الأولوية، واختر منها ما يناسبك.
+
+⚠️ ملاحظة مهمة أولاً: أنت استبعدت "رقم التأمين" — وهو غالباً التأمين الاجتماعي (GOSI/التقاعد). لكن هناك التأمين الصحي (الطبي) وهو مختلف تماماً وضروري في كل شركة. سأضيفه منفصلاً وستقرر.
+
+🔴 المستوى الأول: حقول "لا يُستغنى عنها" (أضفها فوراً)
+هذه الحقول موجودة في كل نظام HR حقيقي، وصغر الشركة لا يعفيها منها.
+
+#	اسم الحقل (إنجليزي)	النوع	التسمية العربية	لماذا ضرورية؟
+1	FingerprintID	نص قصير 20	رقم البصمة	مفتاح الربط مع جهاز الحضور. بدونها لا يمكن استيراد الحضور تلقائياً، وستُدخل يدوياً للأبد.
+2	IDExpiryDate	تاريخ/وقت	تاريخ انتهاء الهوية	إلزامي قانونياً. تنبيه قبل الانتهاء = تجنّب غرامات.
+3	ProbationEndDate	تاريخ/وقت	تاريخ انتهاء فترة التجربة	يحدد متى يصبح الموظف "مثبتاً" وينتفع بالتأمين والإجازات. حق قانوني.
+4	ConfirmationDate	تاريخ/وقت	تاريخ التثبيت	مقابل الأول، ويُستخدم في العقود والتقارير.
+5	EmergencyContactName	نص قصير 100	اسم جهة اتصال الطوارئ	لو حدث مكروه — من نتصل؟ مسؤولية أخلاقية وقانونية.
+6	EmergencyContactPhone	نص قصير 20	هاتف الطوارئ	مع الحقل السابق.
+7	EmergencyContactRelation	نص قصير 30	صلة القرابة	(أب/زوج/أخ…) لتحديد من له حق الاستلام.
+8	HealthInsuranceNo	نص قصير 50	رقم التأمين الصحي	⚠️ ليس التأمين الاجتماعي الذي استبعدته. هذا بطاقة العلاج.
+9	HealthInsuranceExpiry	تاريخ/وقت	انتهاء التأمين الصحي	التجديد متأخراً = غرامات + موظف بلا علاج.
+10	IBAN	نص قصير 34	رقم الآيبان (IBAN)	لتحويل الراتب. الحساب البنكي ≠ الآيبان. بدونه لا تحويل.
+11	DependentsCount	رقم (Byte)	عدد المعالين	يحدد تكلفة التأمين الصحي وأحياناً بدل العائلة. صفر افتراضياً.
+🟠 المستوى الثاني: حقول "شبه ضرورية" (أنصح بشدة)
+#	اسم الحقل	النوع	التسمية	الفائدة
+12	EmployeeCategory	نص قصير 20	فئة الموظف	(مواطن/وافد/متعاقد) — تؤثر على نسب التوطين، التأمينات، الإجازات، نهاية الخدمة.
+13	PlaceOfBirth	نص قصير 100	مكان الميلاد	مطلوب في معظم نماذج التوظيف الرسمية.
+14	BloodType	نص قصير 5	فصيلة الدم	في الطوارئ الطبية داخل العمل — ينقذ حياة.
+15	WorkEmail	نص قصير 100	البريد الوظيفي	منفصل عن البريد الشخصي. للتواصل الداخلي الرسمي.
+16	Extension	نص قصير 10	الرقم الداخلي	لشركات فيها مقاسم هاتف.
+17	HighestQualification	نص قصير 100	أعلى مؤهل علمي	ملخص سريع (المؤهلات التفصيلية في جدول منفصل).
+18	AnnualLeaveEntitlement	رقم (Integer)	استحقاق الإجازة السنوية	عدد الأيام في السنة (21/30…) — أساس حساب رصيد الإجازات.
+19	ShiftID أو Shift	نص قصير 30	الوردية	(صباحية/مسائية/ليلية) — مهمة للحضور والرواتب.
+20	BranchID أو Branch	نص قصير 50	الفرع	لشركات متعددة الفروع.
+🟡 المستوى الثالث: حقول "تشغيلية وإدارية" (مفيدة جداً)
+#	اسم الحقل	النوع	التسمية	الفائدة
+21	TerminationDate	تاريخ/وقت	تاريخ إنهاء الخدمة	تُملأ عند الخروج فقط. أساس حساب نهاية الخدمة والرواتب النهائية.
+22	TerminationReason	نص قصير 100	سبب إنهاء الخدمة	(استقالة/فصل/تقاعد/وفاة) — لأغراض قانونية وإحصائية.
+23	RecruitmentSource	نص قصير 50	مصدر التوظيف	(إعلان/ترشيح/وكالة/ LinkedIn…) — لقياس فعالية قنوات التوظيف.
+24	ApplicationDate	تاريخ/وقت	تاريخ التقديم	لقياس زمن التوظيف (Time to Hire).
+25	CostCenter	نص قصير 30	مركز التكلفة	لتحميل رواتب الموظف على المشاريع/الأقسام محاسبياً.
+26	DrivingLicenseNo	نص قصير 30	رقم رخصة القيادة	إن كان دوره يتطلب قيادة.
+27	DrivingLicenseExpiry	تاريخ/وقت	انتهاء رخصة القيادة	تنبيه قبل التجديد.
+28	ProfessionalLicenseNo	نص قصير 50	رقم الرخصة المهنية	(طبيب/مهندس/محاسب) — إلزامي في المهن المرخصة.
+29	ProfessionalLicenseExpiry	تاريخ/وقت	انتهاء الرخصة المهنية	⚠️ حرج: العمل برخصة منتهية مخالفة قانونية.
+🟢 المستوى الرابع: حقول "حوكمة وأمن بيانات" (دليل احترافية النظام)
+هذه الحقول موجودة في أي نظام يُدقق أو يخضع لمراجعة، وتكلفتها صفر لكن قيمتها عالية:
+
+#	اسم الحقل	النوع	التسمية	الفائدة
+30	CreatedBy	نص قصير 50	أنشأه	من أدخل السجل؟ (يُملأ تلقائياً بالكود).
+31	CreatedDate	تاريخ/وقت	تاريخ الإنشاء	متى أُنشئ؟ (=Date() أو =Now()).
+32	ModifiedBy	نص قصير 50	آخر تعديل بواسطة	من عدّل آخر مرة؟
+33	ModifiedDate	تاريخ/وقت	تاريخ آخر تعديل	متى؟
+34	IsActive	نعم/لا	سجل نشط	بديل/مكمل لحقل Status. الأفضل لتقارير "الموظفين الحاليين فقط".
+💡 هذه الحقول لا تُملأ يدوياً؛ تُملأ تلقائياً عبر Default Value في الجدول أو عبر كود في حدث Before Insert في النموذج. سأريك الطريقة في مرحلة النماذج.
+
+🔵 المستوى الخامس: حسب بلدك وطبيعة شركتك (اختياري)
+الحقل	لمن؟
+MilitaryStatus (الموقف من التجنيد)	مصر، سوريا، العراق، دول عربية عدة
+WorkPermitNo + WorkPermitExpiry (رخصة العمل)	إن كان لديك وافدون (بغض النظر عن الإقامة)
+SponsorName (الكفيل)	السعودية/الإمارات/الكويت
+MotherName (اسم الأم)	مصر، سوريا، لبنان (للتمييز في الأسماء المتشابهة)
+Religion (الديانة)	بعض الدول العربية (للعطل الدينية)
+SpouseName + SpouseWorking	لحساب التأمين والبدلات
+LocalAddress + PermanentAddress (عنوان محلي/دائم)	للوافدين
+🎯 توصيتي النهائية لك (خلاصة عملية)
+لو كنت مكانك، سأضيف بدون تردد هذه الـ 17 حقلاً فقط (دون إثقال الجدول):
+
+الحقوق القانونية والطوارئ (لا نقاش):
+
+FingerprintID، IDExpiryDate، ProbationEndDate، ConfirmationDate
+
+EmergencyContactName، EmergencyContactPhone، EmergencyContactRelation
+
+HealthInsuranceNo، HealthInsuranceExpiry، IBAN، DependentsCount
+
+التشغيلية المفيدة:
+
+EmployeeCategory، AnnualLeaveEntitlement، HighestQualification
+
+TerminationDate، TerminationReason
+
+الحوكمة (تكلفتها صفر):
+
+CreatedDate + ModifiedDate (على الأقل)
+
+❓ سؤالان لك قبل أن نضيف
+هل قاعدتك الحالية ما زالت بها 3 جداول فارغة (tblDepartments, tblPositions, tblEmployees) ولم تُدخل بيانات حقيقية بعد؟ إن نعم، أضف الحقول بسهولة. إن كانت بها بيانات، أخبرني لأشرح طريقة الإضافة دون فقدانها.
+
+اختر من القوائم أعلاه ما تريده (اذكر الأرقام فقط: "أريد 1، 2، 3، 5، 8، 10، 11، 12، 18، 21، 22")، وسأعطيك:
+
+الجدول النهائي الكامل لكل حقل بمواصفاته الدقيقة (النوع، الحجم، مطلوب، مفهرس، التسمية، القيمة الافتراضية).
+
+طريقة إضافتها خطوة بخطوة في عرض التصميم.
+
+قواعد التحقق (Validation Rules) المناسبة لكل حقل حساس.
+
+الفهارس (Indexes) التي يجب إنشاؤها لتحسين الأداء.
+
+بعدها نغلق جدول الموظفين نهائياً وننتقل إلى المرحلة الثانية: النماذج. 💪
+
+فما الذي تختاره يا صديقي؟
+
+This response is AI-generated, for reference only.
+أريد نظام شؤون أفراد كامل بدون عيوب ولا مشاكل أو نواقص  وأنت تعرف أكثر مني ماذا يمكن أن يحتوي عليه نظام شؤون الأفراد. 
+موظفون ورواتب وأبدال وإجازات ومأذونيات وحضور وغياب وخصومات وسلف و.  إلخ............ 
+أريد بناء نظام شؤون أفراد كامل في Access. سأبحث عن وحدات نظام HR الشاملة، والرواتب، والحضور، والإجازات، والمأذونيات، والخصومات، والسلف، ونهاية الخدمة، والتقييم، والتدريب، وتخطيط التعاقب الوظيفي، والامتثال القانوني. سأستخدم مصطلحات عربية وإنجليزية.
+
+Found 45 web pages
+بعد البحث، حصلت على بعض النتائج لكنها ليست شاملة بما فيه الكفاية. سأفتح بعض النتائج الواعدة: النتيجة 0 (HumanEra) و1 (TVS HCM) و2 (NetSuite HCM) و3 (Dawmt) و4 (MiHCM) و5 (EazeWork). كما سأفتح النتيجة 2 من بحث Access schema (HR Management system SQL) والنتيجة 6 (HRMS Table Structure).
+
+Read 8 pages
+HumanEra - Powered by Dynamics 365 Microsoft Marketplace
+TVS HCM
+NetSuite HCM: The Complete Guide for GCC Businesses | Azdan
+Dawmt - Apps on Google Play - About this app
+MiHCM Enterprise | HR Software for Large Business | Maldives
+View All
+لقد جمعت معلومات من مصادر متعددة. سأستخدمها لبناء مخطط شامل لنظام شؤون الأفراد. سأقسم النظام إلى وحدات (Modules) تشمل: الأساسيات (الموظفون، الإدارات، المناصب)، الرواتب والأجور، الحضور والانصراف، الإجازات والمأذونيات، السلف والخصومات، المكافآت والجزاءات، نهاية الخدمة، التقييم، التدريب، التوظيف، الأصول، الخدمة الذاتية، التقارير، الأمان والصلاحيات. سأذكر الجداول الأساسية لكل وحدة، مع الحقول والعلاقات. سأحرص على أن يكون شاملاً لكن ليس مفصلاً جداً، مع الإشارة إلى أن التنفيذ سيتم على مراحل. سأستخدم المصادر التي وجدتها.
+
+فهمت طلبك يا صديقي. تريد نظاماً لا يُخفي عنه شيء، يغطي كل دورة حياة الموظف من التوظيف حتى نهاية الخدمة، ويصلح لشركة صغيرة أو كبيرة دون عيوب. هذا طموح ممتاز، وسأضع بين يديك الآن المخطط الهندسي الكامل لأقوى نظام شؤون أفراد يمكن بناؤه في Access، مع كل الوحدات التي توجد في الأنظمة العالمية (مثل SAP وOracle) لكن بأدوات Access التي بين يديك.
+
+🏛️ المخطط الشامل لنظام شؤون الأفراد (HRMS) في Access
+النظام الاحترافي لا يُبنى "جدولاً واحداً كبيراً"، بل بوحدات (Modules) مترابطة، كل وحدة تخدم الأخرى وتغذيها. هذا هو الهيكل الكامل الذي سأبني معك إياه:
+
+#	الوحدة (Module)	الوظيفة الأساسية	الجداول الأساسية (أمثلة)
+1	الأساسيات والهيكل التنظيمي	الإدارات، المناصب، الموظفون، المؤهلات، المستندات، جهات اتصال الطوارئ.	tblEmployees، tblDepartments، tblPositions، tblQualifications، tblDocuments
+2	التوظيف والتعيين	طلبات التوظيف، المرشحون، المقابلات، العروض الوظيفية، إجراءات التعيين (Onboarding).	tblRecruitment، tblCandidates، tblInterviews
+3	العقود والبدلات	العقود، الراتب الأساسي، البدلات (سكن، مواصلات، طبيعة عمل...)، المزايا.	tblContracts، tblAllowances، tblBenefits
+4	الحضور والانصراف والورديات	تسجيل الحضور (بصمة/يدوي)، التأخير، الغياب، الوقت الإضافي، الورديات.	tblAttendance، tblShifts، tblOvertime
+5	الإجازات والمأذونيات	أنواع الإجازات، الأرصدة، الطلبات والموافقات، المأذونيات (استئذان ساعات).	tblLeaveTypes، tblLeaves، tblLeaveBalance، tblPermissions
+6	الرواتب (Payroll)	كشف الرواتب الشهري، الخصومات، التأمينات، صافي الراتب، قسائم الرواتب، التكامل مع الحضور والإجازات.	tblPayroll، tblPayrollDetails، tblDeductions، tblPayItems
+7	السلف والعهد	السلف، جدولة الأقساط، الخصم التلقائي من الراتب، العهد والأصول المستلمة.	tblLoans، tblLoanInstallments، tblAssets
+8	المكافآت والجزاءات	المكافآت، الجزاءات، الإنذارات، الإجراءات التأديبية.	tblBonuses، tblPenalties، tblDisciplinaryActions
+9	تقييم الأداء	تقييمات دورية (سنوية/نصف سنوية)، أهداف، كفاءات، تغذية راجعة 360 درجة.	tblAppraisals، tblAppraisalDetails، tblGoals
+10	التدريب والتطوير	الدورات، خطة التدريب، الحضور، التقييم، الشهادات.	tblTraining، tblTrainingEnrollment
+11	نهاية الخدمة والمستحقات	إنهاء الخدمة، حساب مكافأة نهاية الخدمة، تسوية المستحقات النهائية، إخلاء الطرف.	tblTerminations، tblEndOfService
+12	التقارير ولوحة المعلومات	كشوف الموظفين، مسير الرواتب، تقارير الحضور، الإجازات، نهاية الخدمة، تحليلات.	استعلامات وتقارير فقط (لا جداول)
+13	الأمان والصلاحيات	مستخدمو النظام، الأدوار (مدير HR، موظف، مدير مباشر)، سجل التغييرات (Audit Trail).	tblUsers، tblRoles، tblAuditLog
+🔑 الوحدات التي تميز الأنظمة "الكبيرة" (وهي التي طلبتها)
+هذه الوحدات غالباً ما تُنسى في الأنظمة البسيطة، لكنها جوهر الأنظمة الاحترافية:
+
+الخدمة الذاتية للموظف (Employee Self-Service): واجهة يطلب منها الموظف إجازته أو سلفته أو يرى قسيمة راتبه بنفسه، دون تدخل HR.
+
+سجل التدقيق (Audit Trail): من عدّل الراتب؟ من وافق على الإجازة؟ متى؟ (موجود في كل نظام يُدقق).
+
+إدارة الورديات (Shifts): للشركات التي تعمل على فترات أو 24 ساعة.
+
+التكامل بين الحضور والرواتب: التأخير والغياب يخصمان تلقائياً من الراتب.
+
+سلف وأقساط: خصم القسط الشهري تلقائياً من الراتب حتى السداد.
+
+⚠️ لماذا لم أبدأ بعد بكتابة الجداول؟
+لأن بناء 13 وحدة دفعة واحدة سيؤدي حتماً إلى أخطاء، وهذا ما لا تريده. الطريقة الاحترافية هي البناء المرحلي (Iterative):
+
+نبني الوحدة 1 (الموظفون) كاملة (جداول + نماذج + اختبار).
+
+نضيف الوحدة 4 و5 (الحضور والإجازات) ونربطها بالموظفين.
+
+نبني الوحدة 6 (الرواتب) لتقرأ من كل ما سبق.
+
+نضيف الوحدات المتبقية تدريجياً.
+
+أخيراً نبني التقارير ولوحة المعلومات.
+
+بهذه الطريقة، كل وحدة تعمل بدون عيوب قبل الانتقال للتي بعدها. وهذا هو الفرق بين نظام "مكتوب على الورق" ونظام "يعمل فعلاً".
+
+🎯 خطة العمل الفورية (المرحلة الأولى من النظام الشامل)
+بما أنك تريد "كل شيء"، دعنا نؤسس الوحدة الأساسية (الموظفون) بشكلها النهائي والكامل، والتي ستكون أساساً لكل الوحدات الأخرى. هذه هي الخطوة التالية التي سأعطيك إياها بتفصيل ممل:
+
+سنبني الآن:
+
+جدول tblEmployees بكل الحقول التي اتفقنا عليها (بما فيها حقول الطوارئ، البصمة، الآيبان، إلخ).
+
+جدول tblQualifications (المؤهلات العلمية - جدول فرعي).
+
+جدول tblDocuments (المستندات - جدول فرعي).
+
+العلاقات بينها وبين tblDepartments وtblPositions.
+
+وبعد أن ننتهي منها ونختبرها، ننتقل فوراً إلى النماذج، ثم الوحدة التالية.
+
+سؤالي لك الآن: هل تريد أن أبدأ فوراً في سرد الخطوات التنفيذية الدقيقة لبناء جدول tblEmployees النهائي (بكل الحقول الإضافية التي اخترتها)، أم تريد أولاً أن أضع لك قائمة الحقول النهائية الكاملة لهذا الجدول لتراجعها قبل أن نبدأ التنفيذ؟
+
+أريد القائمة أولاً ثم نبدأ معاً
+The user wants the complete final field list for tblEmployees before we start building. Let me create a comprehensive, professional field list for the employees table covering everything discussed. I should organize it well with all properties needed: field name, data type, size, required, indexed, caption, default value, validation. Let me make it comprehensive but practical - covering personal info, employment info, contact, financial, legal/compliance, emergency, and audit fields.
+
+Let me think about what a complete employee table should have:
+
+Personal Information:
+
+EmployeeID (PK, AutoNumber)
+
+EmployeeCode (Unique)
+
+FullName
+
+NationalID
+
+Nationality
+
+Gender
+
+BirthDate
+
+PlaceOfBirth
+
+MaritalStatus
+
+DependentsCount
+
+BloodType
+
+Religion (optional)
+
+MotherName (for Arab countries)
+
+Contact:
+
+Mobile
+
+Phone
+
+WorkEmail
+
+PersonalEmail
+
+Address
+
+LocalAddress
+
+EmergencyContactName
+
+EmergencyContactPhone
+
+EmergencyContactRelation
+
+Employment:
+
+HireDate
+
+ProbationEndDate
+
+ConfirmationDate
+
+EmploymentType
+
+EmployeeCategory
+
+DepartmentID
+
+PositionID
+
+DirectManagerID
+
+Branch
+
+ShiftID
+
+WorkLocation
+
+Status
+
+IsActive
+
+TerminationDate
+
+TerminationReason
+
+ApplicationDate
+
+RecruitmentSource
+
+CostCenter
+
+Financial:
+
+BasicSalary
+
+BankName
+
+BankAccount
+
+IBAN
+
+PaymentMethod
+
+AnnualLeaveEntitlement
+
+Legal/Compliance:
+
+IDExpiryDate
+
+HealthInsuranceNo
+
+HealthInsuranceExpiry
+
+ProfessionalLicenseNo
+
+ProfessionalLicenseExpiry
+
+DrivingLicenseNo
+
+DrivingLicenseExpiry
+
+FingerprintID
+
+Education:
+
+HighestQualification
+
+Specialization (maybe)
+
+Documents:
+
+Photo
+
+Audit:
+
+CreatedBy
+
+CreatedDate
+
+ModifiedBy
+
+ModifiedDate
+
+Notes
+
+That's a lot. Let me organize this well. The user wanted a full HR system. I should present this cleanly in tables organized by category, with all the properties.
+
+I should ask about which fields they want to keep vs remove. Actually they said they want the full system - I should present a comprehensive list and let them confirm. Let me structure it beautifully.
+
+I should note some fields might be optional based on country - like Religion, MilitaryStatus, MotherName.
+
+Let me build a beautiful, comprehensive table. I'll organize by category for readability.
+
+I should mention grouping - maybe suggest organizing the table with column groups. Also I should mention that having too many fields in one table is fine for employees (since it's a core entity).
+
+Let me also think about good practices:
+
+EmployeeID as AutoNumber PK
+
+EmployeeCode as unique text
+
+NationalID as unique text
+
+Most fields nullable
+
+Indexes on frequently searched fields
+
+Default values where appropriate
+
+I'll present this cleanly and then ask for their confirmation before we build. I should also mention which fields are "must have" vs "optional" so they can decide.
+
+Let me write this in Arabic since they want Arabic.
+
+📋 القائمة النهائية الكاملة لحقول جدول الموظفين tblEmployees
+صديقي، هذه هي القائمة النهائية الشاملة التي ستبني عليها نظامك. راجعتها بعناية لتغطي كل دورة حياة الموظف ولا تترك ثغرة. قسّمتها إلى 8 مجموعات منطقية لتسهيل المراجعة والتنفيذ. بعد مراجعتها، أخبرني: (أ) هل توافق عليها كاملة؟ (ب) هل تريد حذف حقل معين؟ (ج) هل تريد إضافة حقل لشركتك؟
+
+عدد الحقول: 52 حقلاً موزعة على 8 مجموعات. تبدو كثيرة؟ لكنها كلها ضرورية في نظام احترافي، ويمكن تقسيمها لاحقاً لجدولين إذا أردت (سأشرح في النهاية).
+
+🔑 المجموعة 1: التعريف الأساسي (5 حقول) — العمود الفقري
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية	ملاحظات
+1	EmployeeID	ترقيم تلقائي	Long Integer	✅	✅ (بلا تكرار)	رقم الموظف	المفتاح الأساسي
+2	EmployeeCode	نص قصير	20	✅	✅ (بلا تكرار)	الرقم الوظيفي	فريد، يُستخدم في المراسلات
+3	FingerprintID	نص قصير	20	لا	✅ (بلا تكرار)	رقم البصمة	للربط مع جهاز الحضور
+4	FullName	نص قصير	150	✅	✅ (تكرار مسموح)	الاسم الكامل	مفهرس للبحث السريع
+5	Status	نص قصير	20	✅	✅	الحالة	القيمة الافتراضية: "نشط"
+ملاحظة على Status: القيم ستكون: نشط, موقوف, منتهي, تحت التجربة, إجازة بدون راتب. يمكن تقييدها بـ Validation Rule أو Combo Box في النموذج.
+
+👤 المجموعة 2: البيانات الشخصية (10 حقول)
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية	ملاحظات
+6	NationalID	نص قصير	30	✅	✅ (بلا تكرار)	رقم الهوية	فريد
+7	IDExpiryDate	تاريخ/وقت	—	لا	✅	انتهاء الهوية	تنسيق dd/mm/yyyy
+8	Nationality	نص قصير	50	✅	لا	الجنسية	
+9	Gender	نص قصير	10	✅	لا	الجنس	ذكر / أنثى
+10	BirthDate	تاريخ/وقت	—	✅	لا	تاريخ الميلاد	لحساب العمر تلقائياً
+11	PlaceOfBirth	نص قصير	100	لا	لا	مكان الميلاد	
+12	MaritalStatus	نص قصير	20	لا	لا	الحالة الاجتماعية	أعزب/متزوج/مطلق/أرمل
+13	DependentsCount	رقم	Byte	لا	لا	عدد المعالين	افتراضي 0
+14	BloodType	نص قصير	5	لا	لا	فصيلة الدم	للطوارئ
+15	Photo	مرفق	—	لا	لا	الصورة الشخصية	Attachment
+اختياري حسب بلدك: أضف MotherName (اسم الأم) وReligion (الديانة) إن كنت في مصر/سوريا/لبنان/العراق. أخبرني لأضيفهما.
+
+📞 المجموعة 3: التواصل وجهات الطوارئ (8 حقول)
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية
+16	Mobile	نص قصير	20	✅	✅	الجوال
+17	Phone	نص قصير	20	لا	لا	الهاتف
+18	WorkEmail	نص قصير	100	لا	لا	البريد الوظيفي
+19	PersonalEmail	نص قصير	100	لا	لا	البريد الشخصي
+20	Address	نص طويل	—	لا	لا	العنوان الحالي
+21	EmergencyContactName	نص قصير	100	✅	لا	اسم جهة اتصال الطوارئ
+22	EmergencyContactPhone	نص قصير	20	✅	لا	هاتف الطوارئ
+23	EmergencyContactRelation	نص قصير	30	لا	لا	صلة القرابة
+💼 المجموعة 4: التوظيف والهيكل التنظيمي (12 حقلاً)
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية
+24	HireDate	تاريخ/وقت	—	✅	✅	تاريخ التعيين
+25	ProbationEndDate	تاريخ/وقت	—	لا	لا	انتهاء فترة التجربة
+26	ConfirmationDate	تاريخ/وقت	—	لا	لا	تاريخ التثبيت
+27	ApplicationDate	تاريخ/وقت	—	لا	لا	تاريخ التقديم
+28	RecruitmentSource	نص قصير	50	لا	لا	مصدر التوظيف
+29	EmploymentType	نص قصير	30	✅	لا	نوع التوظيف
+30	EmployeeCategory	نص قصير	20	لا	✅	فئة الموظف
+31	DepartmentID	رقم	Long Integer	✅	✅	الإدارة
+32	PositionID	رقم	Long Integer	✅	✅	المنصب
+33	DirectManagerID	رقم	Long Integer	لا	لا	المدير المباشر
+34	Branch	نص قصير	50	لا	لا	الفرع
+35	WorkLocation	نص قصير	100	لا	لا	موقع العمل
+قيم مقترحة:
+
+EmploymentType: دائم / مؤقت / تحت التجربة / عقد محدد
+
+EmployeeCategory: مواطن / وافد / متعاقد
+
+RecruitmentSource: إعلان / ترشيح موظف / وكالة / LinkedIn / موقع الشركة
+
+ملاحظة: DepartmentID, PositionID, DirectManagerID هي مفاتيح أجنبية ستُربط بجداولها عبر نافذة العلاقات.
+
+💰 المجموعة 5: الراتب والبيانات المالية (8 حقول)
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية
+36	BasicSalary	عملة	—	✅	لا	الراتب الأساسي
+37	AnnualLeaveEntitlement	رقم	Integer	لا	لا	استحقاق الإجازة السنوية
+38	BankName	نص قصير	100	لا	لا	اسم البنك
+39	BankAccount	نص قصير	50	لا	لا	رقم الحساب
+40	IBAN	نص قصير	34	لا	لا	الآيبان (IBAN)
+41	PaymentMethod	نص قصير	30	لا	لا	طريقة الدفع
+42	CostCenter	نص قصير	30	لا	لا	مركز التكلفة
+43	HealthInsuranceNo	نص قصير	50	لا	لا	رقم التأمين الصحي
+قيم مقترحة:
+
+AnnualLeaveEntitlement: 21 أو 30 (حسب قانون العمل).
+
+PaymentMethod: تحويل بنكي / شيك / نقدي.
+
+ملاحظة: التأمين الصحي (العلاج) مختلف عن التأمين الاجتماعي (التقاعد) الذي استبعدته. هذا حقل صحي وضروري.
+
+📜 المجموعة 6: الامتثال القانوني والرخص (8 حقول)
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية
+44	HealthInsuranceExpiry	تاريخ/وقت	—	لا	لا	انتهاء التأمين الصحي
+45	ProfessionalLicenseNo	نص قصير	50	لا	لا	رقم الرخصة المهنية
+46	ProfessionalLicenseExpiry	تاريخ/وقت	—	لا	لا	انتهاء الرخصة المهنية
+47	DrivingLicenseNo	نص قصير	30	لا	لا	رقم رخصة القيادة
+48	DrivingLicenseExpiry	تاريخ/وقت	—	لا	لا	انتهاء رخصة القيادة
+ملاحظة: حقل "أعلى مؤهل علمي" أنقلته للمجموعة 7 لأنه مرتبط بالتعليم. الرخص المهنية (طبيب/مهندس/محاسب) إلزامية قانونياً في المهن المرخصة، لكنها اختيارية لباقي الموظفين — لذلك مطلوب = لا.
+
+🎓 المجموعة 7: التعليم والتطوير (3 حقول)
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية
+49	HighestQualification	نص قصير	100	لا	لا	أعلى مؤهل علمي
+50	Specialization	نص قصير	100	لا	لا	التخصص
+51	Skills	نص طويل	—	لا	لا	المهارات
+ملاحظة: المؤهلات التفصيلية والخبرات السابقة ستكون في جداول فرعية (tblQualifications, tblExperience) — هذه المجموعة مجرد ملخص سريع للعرض والبحث.
+
+🔐 المجموعة 8: الحوكمة والتدقيق (5 حقول)
+#	اسم الحقل	النوع	الحجم	مطلوب	مفهرس	التسمية	القيمة الافتراضية
+52	TerminationDate	تاريخ/وقت	—	لا	لا	تاريخ إنهاء الخدمة	—
+53	TerminationReason	نص قصير	100	لا	لا	سبب إنهاء الخدمة	—
+54	IsActive	نعم/لا	—	✅	✅	سجل نشط	نعم
+55	CreatedDate	تاريخ/وقت	—	لا	لا	تاريخ الإنشاء	Date()
+56	ModifiedDate	تاريخ/وقت	—	لا	لا	تاريخ آخر تعديل	Date()
+57	Notes	نص طويل	—	لا	لا	ملاحظات	—
+قيم مقترحة:
+
+TerminationReason: استقالة / فصل / تقاعد / وفاة / انتهاء عقد.
+
+💡 هذه الحقول لا تُملأ يدوياً؛ تُملأ تلقائياً عبر Default Value في الجدول، أو عبر كود في حدث Before Insert / Before Update في النموذج (سنفعله في المرحلة القادمة).
+
+📊 ملخص إحصائي
+المجموعة	عدد الحقول
+التعريف الأساسي	5
+البيانات الشخصية	10
+التواصل والطوارئ	8
+التوظيف والهيكل	12
+المالية	8
+الامتثال والرخص	5
+التعليم	3
+الحوكمة والتدقيق	6
+الإجمالي	57 حقلاً
+🤔 قرارات يجب أن تتخذها الآن قبل التنفيذ
+القرار 1: هل نبقي كل هذه الحقول في جدول واحد؟
+الخيار أ (موصى به للبداية): نعم، جدول واحد. 57 حقلاً ليس كثيراً على جدول "موظفين" (هو الكيان المركزي). Access يدعم حتى 255 حقلاً.
+
+الخيار ب (للمحترفين جداً): نقسم إلى tblEmployees (الأساسي) + tblEmployeeFinancial (المالية) + tblEmployeeCompliance (الامتثال) بعلاقة 1:1. أنصح به فقط إن كنت ستضيف 30 حقلاً آخر مستقبلاً.
+
+توصيتي: ابدأ بالخيار (أ). التقسيم يمكن إضافته لاحقاً دون فقدان بيانات.
+
+القرار 2: الحقول الخاصة ببلدك
+MotherName (اسم الأم) — يُضاف؟
+
+Religion (الديانة) — يُضاف؟
+
+MilitaryStatus (التجنيد) — يُضاف؟
+
+WorkPermitNo/Expiry (رخصة العمل للوافدين) — تُضاف؟
+
+القرار 3: الحقول التي يمكن الاستغناء عنها (إن أردت تقليص الجدول)
+Phone (لأن Mobile يكفي)
+
+PersonalEmail (لأن WorkEmail يكفي)
+
+BankAccount (لأن IBAN يكفي في معظم الدول)
+
+PlaceOfBirth
+
+BloodType (إن لم تهتم بالطوارئ)
+
+القرار 4: قواعد التحقق (Validation Rules) المقترحة
+سأضيفها تلقائياً، لكن للتأكيد:
+
+BasicSalary: >=0 مع رسالة: "الراتب لا يمكن أن يكون سالباً".
+
+BirthDate: <=Date()-18*365 (لا يقل العمر عن 18 سنة) — أو نتركها مرنة.
+
+WorkEmail: Like "*@*.*".
+
+HireDate: >=BirthDate+18*365 (تاريخ التعيين بعد سن 18).
+
+IDExpiryDate: >HireDate (انتهاء الهوية بعد التعيين).
+
+✅ ماذا أفعل الآن؟
+أخبرني بأحد الخيارات:
+
+"موافق على كل شيء كما هو" → أبدأ فوراً بسرد خطوات التنفيذ الدقيقة (حقل حقل، خطوة خطوة) لإنشاء الجدول.
+
+"أريد حذف الحقول رقم X، Y، Z" → أحذفها وأعطيك القائمة النهائية المعدّلة، ثم نبدأ.
+
+"أريد إضافة حقول: ..." → أضيفها بمواصفاتها الصحيحة، ثم نبدأ.
+
+"ناقشني في القرارات 1-4" → نشرح كل قرار بالتفصيل قبل التنفيذ.
+
+أنا جاهز يا صديقي. اختر، وننطلق في البناء. 🚀
+
+"
+ https://chat.deepseek.com/share/px5obbo8k0j88w8isn#:~:text=Shared%20Conversation,Message%20DeepSeek
