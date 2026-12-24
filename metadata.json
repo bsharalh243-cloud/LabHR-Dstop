@@ -1,0 +1,6 @@
+{
+  "name": "مدار الموارد — نظام شؤون الأفراد المتكامل",
+  "description": "نظام متكامل لإدارة شؤون الأفراد والرواتب والحضور والإجازات والمأذونيات والسلف ونهاية الخدمة ومخطط قاعدة بيانات Access المعتمد بالهيكل المعياري المقسم.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

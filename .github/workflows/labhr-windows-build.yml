@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -20,20 +22,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify and extract source archive
+      - name: Verify source tree
         run: |
-          if (-not (Test-Path 'LabHR-GitHub-Source.zip')) { throw 'LabHR-GitHub-Source.zip was not found in repository root.' }
-          $sourceRoot = Join-Path $env:RUNNER_TEMP 'labhr-source'
-          New-Item -ItemType Directory -Force -Path $sourceRoot | Out-Null
-          Expand-Archive -Path 'LabHR-GitHub-Source.zip' -DestinationPath $sourceRoot -Force
-          $packageFiles = @(Get-ChildItem $sourceRoot -Filter 'package.json' -Recurse -File)
-          if ($packageFiles.Count -ne 1) { throw "Expected exactly one package.json in source archive; found $($packageFiles.Count)." }
-          $source = $packageFiles[0].Directory.FullName
-          foreach ($required in @('install.bat','run.bat','README.md','windows-offline','scripts/sync-offline-webapp.mjs')) {
-            if (-not (Test-Path (Join-Path $source $required))) { throw "Required source item is missing: $required" }
+          foreach ($required in @('package.json','bun.lock','src/App.tsx','install.bat','run.bat','windows-offline','scripts/sync-offline-webapp.mjs')) {
+            if (-not (Test-Path $required)) { throw "Required source item is missing: $required" }
           }
-          "LABHR_SOURCE=$source" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "Detected source root: $source"
+          "Verified source root: $PWD"
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -41,27 +35,21 @@ jobs:
           bun-version: latest
 
       - name: Install locked dependencies
-        working-directory: ${{ env.LABHR_SOURCE }}
         run: bun install --frozen-lockfile
 
       - name: Type-check source
-        working-directory: ${{ env.LABHR_SOURCE }}
         run: bun run lint
 
       - name: Run regression tests
-        working-directory: ${{ env.LABHR_SOURCE }}
         run: bun run test
 
       - name: Build production web application
-        working-directory: ${{ env.LABHR_SOURCE }}
         run: bun run build
 
       - name: Prepare offline Windows web application
-        working-directory: ${{ env.LABHR_SOURCE }}
         run: bun run scripts/sync-offline-webapp.mjs
 
       - name: Assemble clean offline Windows package
-        working-directory: ${{ env.LABHR_SOURCE }}
         run: |
           $releaseRoot = Join-Path $PWD 'release'
           $packageRoot = Join-Path $releaseRoot 'LabHR-Windows-Offline'
@@ -86,6 +74,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LabHR-Windows-Offline
-          path: ${{ env.LABHR_SOURCE }}/release/LabHR-Windows-Offline.zip
+          path: release/LabHR-Windows-Offline.zip
           if-no-files-found: error
           retention-days: 30
