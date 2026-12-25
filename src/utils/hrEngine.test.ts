@@ -83,6 +83,7 @@ import {
   findOpenLabMoveConflict,
   findOverlappingWorkCycles,
   generateNextDocNumber,
+  generateNextUniqueDocNumber,
   hasPermission,
   validateEmployeeImportCsv,
 } from './fieldOpsAndGovernance';
@@ -97,6 +98,7 @@ import {
   createReverseJournalEntry,
   recomputePurchaseOrderTotals,
   validateJournalForPosting,
+  validateSupplyVoucherNumber,
   validateStockMovement,
 } from './erpEngine';
 import {
@@ -381,6 +383,18 @@ test('Lab moves compute stay duration and detect duplicate open move conflicts',
   const conflict = findOpenLabMoveConflict(db.labMoves!, openMove.EmployeeID);
   assert.ok(conflict && conflict.LabMoveID === openMove.LabMoveID);
   assert.equal(findOpenLabMoveConflict(db.labMoves!, openMove.EmployeeID, openMove.LabMoveID), null);
+});
+
+test('Document numbering initializes and persists a series on an empty database', () => {
+  const first = generateNextDocNumber([], 'STK', '2026');
+  const second = generateNextDocNumber(first.nextSeries, 'STK', '2026');
+  const skipsManualNumber = generateNextUniqueDocNumber(first.nextSeries, 'STK', [second.code], '2026');
+
+  assert.equal(first.code, 'STK-2026-0001');
+  assert.equal(first.nextSeries[0].NextNumber, 2);
+  assert.equal(second.code, 'STK-2026-0002');
+  assert.equal(second.nextSeries[0].NextNumber, 3);
+  assert.equal(skipsManualNumber.code, 'STK-2026-0003');
 });
 
 test('Project budget metrics and atomic document numbering series work reliably', () => {
@@ -878,6 +892,15 @@ test('ERP Procurement & Inventory engines enforce PO totals, zero/negative & sto
   const lowCodes = summary.rows.filter((r) => r.isLowStock).map((r) => r.item.ItemCode);
   assert.ok(lowCodes.includes('ITM-103'));
   assert.ok(lowCodes.includes('ITM-105'));
+});
+
+test('Supply voucher numbers are manual, required, and unique regardless of surrounding spaces or case', () => {
+  const existingMovements = [{ DocNo: 'SUP-2026-001' }];
+
+  assert.equal(validateSupplyVoucherNumber('', existingMovements).ok, false);
+  assert.equal(validateSupplyVoucherNumber('  ', existingMovements).ok, false);
+  assert.equal(validateSupplyVoucherNumber(' sup-2026-001 ', existingMovements).ok, false);
+  assert.equal(validateSupplyVoucherNumber('SUP-2026-002', existingMovements).ok, true);
 });
 
 test('Employee 360 dossier and All-Employees 360 matrix aggregate all HR, Field Ops, ERP, and Audit data accurately', () => {
