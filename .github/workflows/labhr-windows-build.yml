@@ -81,6 +81,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
           if (-not (Test-Path 'release\LabHR-Setup.exe')) { throw 'Windows installer was not created.' }
 
+      - name: Smoke-test installer and data retention
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP 'LabHRInstallerSmoke'
+          $setupPath = (Resolve-Path 'release\LabHR-Setup.exe').Path
+          $installArgs = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="' + $installDir + '"'))
+          $install = Start-Process -FilePath $setupPath -ArgumentList $installArgs -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exited with code $($install.ExitCode)." }
+          if (-not (Test-Path (Join-Path $installDir 'windows-offline\web-app\index.html'))) {
+            throw 'The installed offline web application is missing.'
+          }
+          $dataDir = Join-Path $installDir 'windows-offline\data'
+          New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+          $retentionMarker = Join-Path $dataDir 'user-data-retention-check.txt'
+          Set-Content -Path $retentionMarker -Value 'Preserve user data on uninstall.'
+          $uninstaller = Get-ChildItem -Path $installDir -Filter 'unins*.exe' -File | Select-Object -First 1
+          if ($null -eq $uninstaller) { throw 'The installer did not register an uninstaller.' }
+          $uninstall = Start-Process -FilePath $uninstaller.FullName -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "Uninstaller exited with code $($uninstall.ExitCode)." }
+          if (-not (Test-Path $retentionMarker)) { throw 'Uninstall removed the data retention marker.' }
+
       - name: Upload offline Windows distribution
         uses: actions/upload-artifact@v4
         with:
