@@ -16,9 +16,9 @@
 
 ## التشغيل السريع
 ### على Windows (بدون إنترنت — الأسرع)
-1. فك ضغط مجلد النظام كاملاً في مجلد قابل للكتابة (مثل `C:\LabHR\`).
-2. شغّل **`install.bat`** مرة واحدة فقط لإنشاء أيقونة **«نظام شؤون أفراد المعمل»** على سطح المكتب وفتح النظام مباشرةً داخل المتصفح العادي (Chrome أو Edge) بنفس شكل المعاينة.
-3. بعد ذلك افتح النظام دائماً من أيقونة سطح المكتب (أو عبر **`run.bat`**).
+1. نزّل `LabHR-Setup.exe` من Artifact باسم **LabHR-Windows-Distribution** في GitHub Actions، أو فك ضغط حزمة ZIP إلى مجلد قابل للكتابة.
+2. شغّل ملف التثبيت، أو شغّل **`install.bat`** من مجلد ZIP. يُنشأ اختصار Start واختصار سطح المكتب، وتُفتح الواجهة في متصفح Chrome أو Edge.
+3. يتطلب التشغيل الرسمي Microsoft Access أو محرك ACE OLEDB المطابق لمعمارية Office.
 
 التعليمات التفصيلية وحلول المشاكل خطوة بخطوة في **[docs/WINDOWS.md](docs/WINDOWS.md)**.
 
@@ -33,6 +33,7 @@
   - نسخة تعافٍ مطابقة على القرص بعد نجاح الحفظ في Access: `windows-offline\data\LabHR_DB.db.json`.
   - نسخ احتياطية متجددة تلقائياً (آخر 25 نسخة): `windows-offline\data\backups\`.
   - سجل تشخيص تشغيل الخادم: `windows-offline\data\server-startup.log`.
+  - يظل مجلد `windows-offline\data\` بجانب البرنامج؛ انسخه قبل نقل البرنامج أو إزالته.
 - **عند التشغيل عبر `run.py`:**
   - ملف البيانات على القرص: `data\LabHR_DB.db.json`.
   - نسخ احتياطية متجددة تلقائياً (آخر 25 نسخة): `data\backups\`.
@@ -44,6 +45,7 @@
 run.py                         معاينة مطور اختيارية (JSON فقط، ليست للتشغيل الفعلي)
 run.bat                        مشغّل Windows الرسمي (يمر عبر جسر Microsoft Access)
 install.bat                    مثبّت Windows بنقرة واحدة (أيقونة سطح المكتب + فتح المتصفح)
+windows-offline/LabHR.iss      تعريف مثبّت Windows EXE لحزمة التوزيع
 README.md                      الدليل الشامل للنظام
 docs/
   WINDOWS.md                   دليل التثبيت والتشغيل الكامل على Windows أوفلاين

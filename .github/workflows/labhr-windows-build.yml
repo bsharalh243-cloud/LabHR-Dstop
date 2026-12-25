@@ -24,7 +24,7 @@ jobs:
 
       - name: Verify source tree
         run: |
-          foreach ($required in @('package.json','bun.lock','src/App.tsx','install.bat','run.bat','windows-offline','scripts/sync-offline-webapp.mjs')) {
+          foreach ($required in @('package.json','bun.lock','src/App.tsx','install.bat','run.bat','windows-offline','windows-offline/LabHR.iss','scripts/sync-offline-webapp.mjs')) {
             if (-not (Test-Path $required)) { throw "Required source item is missing: $required" }
           }
           "Verified source root: $PWD"
@@ -70,10 +70,23 @@ jobs:
           Compress-Archive -Path (Join-Path $packageRoot '*') -DestinationPath $zipPath -CompressionLevel Optimal -Force
           Get-FileHash $zipPath -Algorithm SHA256 | Format-List
 
-      - name: Upload offline Windows artifact
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build Windows installer
+        run: |
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $compiler)) { throw 'Inno Setup compiler was not installed.' }
+          & $compiler 'windows-offline\LabHR.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+          if (-not (Test-Path 'release\LabHR-Setup.exe')) { throw 'Windows installer was not created.' }
+
+      - name: Upload offline Windows distribution
         uses: actions/upload-artifact@v4
         with:
-          name: LabHR-Windows-Offline
-          path: release/LabHR-Windows-Offline.zip
+          name: LabHR-Windows-Distribution
+          path: |
+            release/LabHR-Windows-Offline.zip
+            release/LabHR-Setup.exe
           if-no-files-found: error
           retention-days: 30
