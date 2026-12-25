@@ -42,12 +42,12 @@ interface ProcurementInventoryViewProps {
   onDeleteSupplier: (supplierId: number) => void;
   onAddPurchaseOrder: (po: Omit<PurchaseOrder, 'PurchaseID' | 'PurchaseNo'>) => void;
   onApprovePO: (purchaseId: number) => void;
-  onReceivePO: (purchaseId: number, warehouseId: number) => void;
+  onReceivePO: (purchaseId: number, warehouseId: number, supplyVoucherNo: string) => boolean;
   onInvoicePO: (purchaseId: number, invoiceRef: string) => void;
   onCancelPO: (purchaseId: number) => void;
   onAddWarehouse: (w: Omit<Warehouse, 'WarehouseID'>) => void;
   onAddItem: (it: Omit<InventoryItem, 'ItemID'>) => void;
-  onAddStockMovement: (m: Omit<StockMovement, 'MovementID' | 'DocNo'>, postImmediately: boolean) => void;
+  onAddStockMovement: (m: Omit<StockMovement, 'MovementID'>, postImmediately: boolean) => boolean;
   onPostStockMovement: (movementId: number) => void;
   onNotify?: (type: 'success' | 'info' | 'error', text: string) => void;
 }
@@ -92,6 +92,7 @@ export function ProcurementInventoryView({
   const [showItemForm, setShowItemForm] = useState(false);
   const [showMovForm, setShowMovForm] = useState(false);
   const [onlyLowStock, setOnlyLowStock] = useState(false);
+  const [receiveDocNos, setReceiveDocNos] = useState<Record<number, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -129,7 +130,7 @@ export function ProcurementInventoryView({
   }, [movements, items, searchQuery, dateFrom, dateTo]);
 
   // Receive PO warehouse selector
-  const [receiveWhId, setReceiveWhId] = useState(String(warehouses[0]?.WarehouseID ?? 1));
+  const [receiveWhId, setReceiveWhId] = useState('');
 
   // Supplier form
   const [supName, setSupName] = useState('');
@@ -141,15 +142,13 @@ export function ProcurementInventoryView({
 
   // PO form
   const todayIso = new Date().toISOString().slice(0, 10);
-  const [poSupplierId, setPoSupplierId] = useState(String(suppliers[0]?.SupplierID ?? 1));
+  const [poSupplierId, setPoSupplierId] = useState('');
   const [poDate, setPoDate] = useState(todayIso);
   const [poProjectId, setPoProjectId] = useState('');
-  const [poDiscount, setPoDiscount] = useState('0');
-  const [poTaxRate, setPoTaxRate] = useState('15');
+  const [poDiscount, setPoDiscount] = useState('');
+  const [poTaxRate, setPoTaxRate] = useState('');
   const [poNotes, setPoNotes] = useState('');
-  const [poLines, setPoLines] = useState<Array<{ itemId: string; qty: string; price: string }>>([
-    { itemId: String(items[0]?.ItemID ?? 1), qty: '5', price: String(items[0]?.UnitCost ?? 100) },
-  ]);
+  const [poLines, setPoLines] = useState<Array<{ itemId: string; qty: string; price: string }>>([]);
 
   // Warehouse form
   const [whCode, setWhCode] = useState('');
@@ -160,19 +159,20 @@ export function ProcurementInventoryView({
   // Item form
   const [itCode, setItCode] = useState('');
   const [itName, setItName] = useState('');
-  const [itCat, setItCat] = useState('مستلزمات تشغيلية');
-  const [itUnit, setItUnit] = useState('قطعة');
-  const [itMin, setItMin] = useState('5');
-  const [itMax, setItMax] = useState('50');
-  const [itCost, setItCost] = useState('100');
+  const [itCat, setItCat] = useState('');
+  const [itUnit, setItUnit] = useState('');
+  const [itMin, setItMin] = useState('');
+  const [itMax, setItMax] = useState('');
+  const [itCost, setItCost] = useState('');
 
   // Stock Movement form
   const [movDate, setMovDate] = useState(todayIso);
-  const [movType, setMovType] = useState<StockDocumentType>('استلام مخزني');
-  const [movItemId, setMovItemId] = useState(String(items[0]?.ItemID ?? 1));
-  const [movQty, setMovQty] = useState('1');
-  const [movSrcWh, setMovSrcWh] = useState(String(warehouses[0]?.WarehouseID ?? 1));
-  const [movDstWh, setMovDstWh] = useState(String(warehouses[1]?.WarehouseID ?? warehouses[0]?.WarehouseID ?? 1));
+  const [movType, setMovType] = useState<StockDocumentType | ''>('');
+  const [movDocNo, setMovDocNo] = useState('');
+  const [movItemId, setMovItemId] = useState('');
+  const [movQty, setMovQty] = useState('');
+  const [movSrcWh, setMovSrcWh] = useState('');
+  const [movDstWh, setMovDstWh] = useState('');
   const [movProjectId, setMovProjectId] = useState('');
   const [movRef, setMovRef] = useState('');
   const [movDesc, setMovDesc] = useState('');
@@ -201,26 +201,41 @@ export function ProcurementInventoryView({
 
   const handleSavePO = (e: React.FormEvent) => {
     e.preventDefault();
-    const builtLines: PurchaseOrderLine[] = poLines
-      .filter((l) => (Number(l.qty) || 0) > 0)
-      .map((l, idx) => {
-        const it = items.find((i) => i.ItemID === Number(l.itemId));
-        const qty = Number(l.qty) || 0;
-        const price = Number(l.price) || 0;
-        return {
-          PurchaseDetailID: Date.now() + idx,
-          PurchaseID: 0,
-          ItemID: Number(l.itemId),
-          Quantity: qty,
-          ReceivedQty: 0,
-          Unit: it?.Unit ?? 'قطعة',
-          UnitPrice: price,
-          LineTotal: Math.round(qty * price * 100) / 100,
-        };
-      });
-    if (builtLines.length === 0) {
+    if (!suppliers.some((supplier) => supplier.SupplierID === Number(poSupplierId))) {
+      onNotify?.('error', 'يرجى اختيار المورد.');
+      return;
+    }
+    if (poLines.length === 0) {
       onNotify?.('error', 'يجب إضافة صنف واحد على الأقل بكمية موجبة.');
       return;
+    }
+    const builtLines: PurchaseOrderLine[] = [];
+    for (const [idx, line] of poLines.entries()) {
+      const item = items.find((candidate) => candidate.ItemID === Number(line.itemId));
+      const quantity = Number(line.qty);
+      const price = Number(line.price);
+      if (
+        !item
+        || !line.qty.trim()
+        || !Number.isFinite(quantity)
+        || quantity <= 0
+        || !line.price.trim()
+        || !Number.isFinite(price)
+        || price < 0
+      ) {
+        onNotify?.('error', `يرجى استكمال الصنف والكمية والسعر في البند رقم ${idx + 1}.`);
+        return;
+      }
+      builtLines.push({
+        PurchaseDetailID: Date.now() + idx,
+        PurchaseID: 0,
+        ItemID: item.ItemID,
+        Quantity: quantity,
+        ReceivedQty: 0,
+        Unit: item.Unit,
+        UnitPrice: price,
+        LineTotal: Math.round(quantity * price * 100) / 100,
+      });
     }
     const totals = recomputePurchaseOrderTotals(builtLines, Number(poDiscount) || 0, Number(poTaxRate) || 0);
     onAddPurchaseOrder({
@@ -239,7 +254,11 @@ export function ProcurementInventoryView({
       Notes: poNotes.trim(),
       lines: builtLines,
     });
+    setPoSupplierId('');
+    setPoDiscount('');
+    setPoTaxRate('');
     setPoNotes('');
+    setPoLines([]);
     setShowPoForm(false);
   };
 
@@ -263,31 +282,65 @@ export function ProcurementInventoryView({
 
   const handleSaveItem = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!itCode.trim() || !itName.trim()) return;
+    if (!itCode.trim() || !itName.trim() || !itUnit.trim()) {
+      onNotify?.('error', 'يرجى إدخال رمز الصنف واسمه ووحدة القياس.');
+      return;
+    }
+    const minQty = Number(itMin);
+    const maxQty = Number(itMax);
+    const unitCost = Number(itCost);
+    if (
+      !itMin.trim()
+      || !itMax.trim()
+      || !itCost.trim()
+      || !Number.isFinite(minQty)
+      || minQty < 0
+      || !Number.isFinite(maxQty)
+      || maxQty < 0
+      || !Number.isFinite(unitCost)
+      || unitCost < 0
+    ) {
+      onNotify?.('error', 'يرجى إدخال حدود المخزون والتكلفة بقيم رقمية غير سالبة.');
+      return;
+    }
     onAddItem({
       ItemCode: itCode.trim(),
       ItemName: itName.trim(),
       Category: itCat.trim(),
-      Unit: itUnit.trim() || 'قطعة',
-      MinQty: Number(itMin) || 0,
-      MaxQty: Number(itMax) || 0,
-      UnitCost: Number(itCost) || 0,
+      Unit: itUnit.trim(),
+      MinQty: minQty,
+      MaxQty: maxQty,
+      UnitCost: unitCost,
       Status: 'نشط',
       Description: '',
       Notes: '',
     });
     setItCode('');
     setItName('');
+    setItCat('');
+    setItUnit('');
+    setItMin('');
+    setItMax('');
+    setItCost('');
     setShowItemForm(false);
   };
 
   const handleSaveMovement = (postNow: boolean) => {
+    if (!movType) {
+      onNotify?.('error', 'يرجى اختيار نوع مستند الحركة.');
+      return;
+    }
+    if (movType === 'استلام مخزني' && !movDocNo.trim()) {
+      onNotify?.('error', 'يجب إدخال رقم سند التوريد يدوياً.');
+      return;
+    }
     const it = items.find((i) => i.ItemID === Number(movItemId));
     const isTransfer = movType === 'تحويل بين مخزنين';
     const isIn = isInboundDocType(movType);
     const isOut = isOutboundDocType(movType);
-    onAddStockMovement(
+    const saved = onAddStockMovement(
       {
+        DocNo: movDocNo.trim(),
         DocDate: movDate,
         DocType: movType,
         ItemID: Number(movItemId),
@@ -307,8 +360,16 @@ export function ProcurementInventoryView({
       },
       postNow
     );
+    if (!saved) return;
     setMovDesc('');
     setMovRef('');
+    setMovDocNo('');
+    setMovType('');
+    setMovItemId('');
+    setMovQty('');
+    setMovSrcWh('');
+    setMovDstWh('');
+    setMovProjectId('');
     setShowMovForm(false);
   };
 
@@ -435,6 +496,7 @@ export function ProcurementInventoryView({
             <div className="flex items-center gap-2 text-xs text-slate-600">
               <span>مستودع الاستلام الافتراضي:</span>
               <select value={receiveWhId} onChange={(e) => setReceiveWhId(e.target.value)} className="px-2.5 py-1.5 border border-slate-300 rounded bg-white">
+                <option value="">اختر مستودعاً</option>
                 {warehouses.map((w) => (
                   <option key={w.WarehouseID} value={w.WarehouseID}>{w.WarehouseName}</option>
                 ))}
@@ -453,6 +515,7 @@ export function ProcurementInventoryView({
                 <label className="text-xs font-medium text-slate-700 lg:col-span-2">
                   المورد
                   <select value={poSupplierId} onChange={(e) => setPoSupplierId(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white">
+                    <option value="">اختر المورد</option>
                     {suppliers.map((s) => (
                       <option key={s.SupplierID} value={s.SupplierID}>{s.SupplierName}</option>
                     ))}
@@ -464,11 +527,11 @@ export function ProcurementInventoryView({
                 </label>
                 <label className="text-xs font-medium text-slate-700">
                   الخصم
-                  <input type="number" step="0.01" min="0" value={poDiscount} onChange={(e) => setPoDiscount(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md mono-num" />
+                  <input required type="number" step="0.01" min="0" value={poDiscount} onChange={(e) => setPoDiscount(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md mono-num" />
                 </label>
                 <label className="text-xs font-medium text-slate-700">
                   الضريبة %
-                  <input type="number" step="0.5" min="0" value={poTaxRate} onChange={(e) => setPoTaxRate(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md mono-num" />
+                  <input required type="number" step="0.5" min="0" value={poTaxRate} onChange={(e) => setPoTaxRate(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md mono-num" />
                 </label>
               </div>
               <div className="space-y-2">
@@ -477,15 +540,17 @@ export function ProcurementInventoryView({
                     <label className="sm:col-span-6 text-xs text-slate-600">
                       الصنف
                       <select
+                        required
                         value={ln.itemId}
                         onChange={(e) => {
                           const it = items.find((x) => x.ItemID === Number(e.target.value));
                           setPoLines((prev) =>
-                            prev.map((x, i) => (i === idx ? { ...x, itemId: e.target.value, price: String(it?.UnitCost ?? x.price) } : x))
+                            prev.map((x, i) => (i === idx ? { ...x, itemId: e.target.value, price: it ? String(it.UnitCost) : '' } : x))
                           );
                         }}
                         className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded bg-white"
                       >
+                        <option value="">اختر الصنف</option>
                         {items.map((it) => (
                           <option key={it.ItemID} value={it.ItemID}>{it.ItemCode} — {it.ItemName} ({it.Unit})</option>
                         ))}
@@ -493,22 +558,20 @@ export function ProcurementInventoryView({
                     </label>
                     <label className="sm:col-span-2 text-xs text-slate-600">
                       الكمية
-                      <input type="number" min="1" value={ln.qty} onChange={(e) => setPoLines((prev) => prev.map((x, i) => (i === idx ? { ...x, qty: e.target.value } : x)))} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" />
+                      <input required type="number" min="1" value={ln.qty} onChange={(e) => setPoLines((prev) => prev.map((x, i) => (i === idx ? { ...x, qty: e.target.value } : x)))} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" />
                     </label>
                     <label className="sm:col-span-3 text-xs text-slate-600">
                       سعر الوحدة
-                      <input type="number" step="0.01" min="0" value={ln.price} onChange={(e) => setPoLines((prev) => prev.map((x, i) => (i === idx ? { ...x, price: e.target.value } : x)))} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" />
+                      <input required type="number" step="0.01" min="0" value={ln.price} onChange={(e) => setPoLines((prev) => prev.map((x, i) => (i === idx ? { ...x, price: e.target.value } : x)))} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" />
                     </label>
                     <div className="sm:col-span-1">
-                      {poLines.length > 1 && (
-                        <button type="button" onClick={() => setPoLines((prev) => prev.filter((_, i) => i !== idx))} className="p-2 text-slate-400 hover:text-red-700">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                      <button type="button" aria-label="حذف بند الصنف" onClick={() => setPoLines((prev) => prev.filter((_, i) => i !== idx))} className="p-2 text-slate-400 hover:text-red-700">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 ))}
-                <button type="button" onClick={() => setPoLines((prev) => [...prev, { itemId: String(items[0]?.ItemID ?? 1), qty: '1', price: String(items[0]?.UnitCost ?? 0) }])} className="text-xs font-semibold text-teal-700 hover:underline">
+                <button type="button" onClick={() => setPoLines((prev) => [...prev, { itemId: '', qty: '', price: '' }])} className="text-xs font-semibold text-teal-700 hover:underline">
                   + إضافة بند صنف
                 </button>
               </div>
@@ -588,9 +651,29 @@ export function ProcurementInventoryView({
                         </>
                       )}
                       {canApprove && po.Status === 'معتمد' && (
-                        <button type="button" onClick={() => onReceivePO(po.PurchaseID, Number(receiveWhId))} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-teal-700 text-white rounded hover:bg-teal-800">
-                          <PackagePlus className="w-3 h-3" /> استلام مخزني فعلي
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            required
+                            aria-label={`رقم سند التوريد لأمر ${po.PurchaseNo}`}
+                            value={receiveDocNos[po.PurchaseID] ?? ''}
+                            onChange={(event) => setReceiveDocNos((prev) => ({ ...prev, [po.PurchaseID]: event.target.value }))}
+                            placeholder="رقم سند التوريد اليدوي"
+                            className="w-40 px-2 py-1.5 text-xs border border-slate-300 rounded"
+                          />
+                          <button
+                            type="button"
+                            disabled={!receiveWhId || !(receiveDocNos[po.PurchaseID] ?? '').trim()}
+                            onClick={() => {
+                              const supplyVoucherNo = receiveDocNos[po.PurchaseID] ?? '';
+                              if (onReceivePO(po.PurchaseID, Number(receiveWhId), supplyVoucherNo)) {
+                                setReceiveDocNos((prev) => ({ ...prev, [po.PurchaseID]: '' }));
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-teal-700 text-white rounded hover:bg-teal-800 disabled:opacity-50"
+                          >
+                            <PackagePlus className="w-3 h-3" /> استلام مخزني فعلي
+                          </button>
+                        </div>
                       )}
                       {canApprove && po.Status === 'مستلم بالكامل' && (
                         <button type="button" onClick={() => onInvoicePO(po.PurchaseID, `INV-${po.PurchaseID}${new Date().getFullYear()}`)} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-emerald-700 text-white rounded hover:bg-emerald-800">
@@ -736,14 +819,15 @@ export function ProcurementInventoryView({
               )}
             </div>
             {showItemForm && (
-              <form onSubmit={handleSaveItem} className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end">
-                <label className="text-xs font-medium text-slate-700">الرمز<input required value={itCode} onChange={(e) => setItCode(e.target.value)} placeholder="ITM-107" className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" /></label>
+              <form onSubmit={handleSaveItem} className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-8 gap-3 items-end">
+                <label className="text-xs font-medium text-slate-700">الرمز<input required value={itCode} onChange={(e) => setItCode(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" /></label>
                 <label className="text-xs font-medium text-slate-700 lg:col-span-2">اسم الصنف<input required value={itName} onChange={(e) => setItName(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded" /></label>
                 <label className="text-xs font-medium text-slate-700">التصنيف<input value={itCat} onChange={(e) => setItCat(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded" /></label>
-                <label className="text-xs font-medium text-slate-700">الوحدة<input value={itUnit} onChange={(e) => setItUnit(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded" /></label>
-                <label className="text-xs font-medium text-slate-700">الحد الأدنى<input type="number" value={itMin} onChange={(e) => setItMin(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" /></label>
+                <label className="text-xs font-medium text-slate-700">الوحدة<input required value={itUnit} onChange={(e) => setItUnit(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded" /></label>
+                <label className="text-xs font-medium text-slate-700">الحد الأدنى<input required type="number" min="0" value={itMin} onChange={(e) => setItMin(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" /></label>
+                <label className="text-xs font-medium text-slate-700">الحد الأعلى<input required type="number" min="0" value={itMax} onChange={(e) => setItMax(e.target.value)} className="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded mono-num" /></label>
                 <div className="flex gap-1.5">
-                  <input type="number" step="0.01" value={itCost} onChange={(e) => setItCost(e.target.value)} placeholder="التكلفة" className="flex-1 min-w-0 px-2 py-2 text-xs border border-slate-300 rounded mono-num" />
+                  <input required type="number" min="0" step="0.01" value={itCost} onChange={(e) => setItCost(e.target.value)} placeholder="التكلفة" aria-label="تكلفة الوحدة" className="flex-1 min-w-0 px-2 py-2 text-xs border border-slate-300 rounded mono-num" />
                   <button type="submit" className="px-3 py-2 text-xs font-bold bg-teal-700 text-white rounded">حفظ</button>
                 </div>
               </form>
@@ -798,12 +882,19 @@ export function ProcurementInventoryView({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <label className="text-xs font-medium text-slate-700">
                   نوع المستند
-                  <select value={movType} onChange={(e) => setMovType(e.target.value as StockDocumentType)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white">
+                  <select value={movType} onChange={(e) => setMovType(e.target.value as StockDocumentType | '')} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white">
+                    <option value="">اختر نوع المستند</option>
                     {STOCK_DOC_TYPES.map((dt) => (
                       <option key={dt} value={dt}>{dt}</option>
                     ))}
                   </select>
                 </label>
+                {movType === 'استلام مخزني' && (
+                  <label className="text-xs font-medium text-slate-700">
+                    رقم سند التوريد (يدوي)
+                    <input required value={movDocNo} onChange={(e) => setMovDocNo(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md mono-num" />
+                  </label>
+                )}
                 <label className="text-xs font-medium text-slate-700">
                   التاريخ
                   <input type="date" value={movDate} onChange={(e) => setMovDate(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
@@ -811,6 +902,7 @@ export function ProcurementInventoryView({
                 <label className="text-xs font-medium text-slate-700">
                   الصنف
                   <select value={movItemId} onChange={(e) => setMovItemId(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white">
+                    <option value="">اختر صنفاً</option>
                     {items.map((it) => (
                       <option key={it.ItemID} value={it.ItemID}>{it.ItemCode} — {it.ItemName}</option>
                     ))}
@@ -818,22 +910,24 @@ export function ProcurementInventoryView({
                 </label>
                 <label className="text-xs font-medium text-slate-700">
                   الكمية
-                  <input type="number" step="0.5" min="0.5" value={movQty} onChange={(e) => setMovQty(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md mono-num" />
+                  <input required type="number" step="0.5" min="0.5" value={movQty} onChange={(e) => setMovQty(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md mono-num" />
                 </label>
-                {(movType === 'تحويل بين مخزنين' || isOutboundDocType(movType)) && (
+                {(movType === 'تحويل بين مخزنين' || (movType !== '' && isOutboundDocType(movType))) && (
                   <label className="text-xs font-medium text-slate-700">
                     المخزن المصدر
                     <select value={movSrcWh} onChange={(e) => setMovSrcWh(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white">
+                      <option value="">اختر مخزناً</option>
                       {warehouses.map((w) => (
                         <option key={w.WarehouseID} value={w.WarehouseID}>{w.WarehouseName}</option>
                       ))}
                     </select>
                   </label>
                 )}
-                {(movType === 'تحويل بين مخزنين' || isInboundDocType(movType)) && (
+                {(movType === 'تحويل بين مخزنين' || (movType !== '' && isInboundDocType(movType))) && (
                   <label className="text-xs font-medium text-slate-700">
                     المخزن المستلم
                     <select value={movDstWh} onChange={(e) => setMovDstWh(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white">
+                      <option value="">اختر مستودعاً</option>
                       {warehouses.map((w) => (
                         <option key={w.WarehouseID} value={w.WarehouseID}>{w.WarehouseName}</option>
                       ))}

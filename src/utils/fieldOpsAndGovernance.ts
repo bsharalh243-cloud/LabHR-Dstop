@@ -109,9 +109,19 @@ export function generateNextDocNumber(
 ): { code: string; nextSeries: NumberSeriesItem[] } {
   const target = seriesList.find((s) => s.SeriesKey === seriesKey);
   if (!target) {
+    const code = `${seriesKey}-${year}-0001`;
+    const newSeries: NumberSeriesItem = {
+      SeriesKey: seriesKey,
+      ArabicLabel: seriesKey,
+      Prefix: seriesKey,
+      IncludeYear: true,
+      NextNumber: 2,
+      Padding: 4,
+      LastIssued: code,
+    };
     return {
-      code: `${seriesKey}-${year}-0001`,
-      nextSeries: seriesList,
+      code,
+      nextSeries: [...seriesList, newSeries],
     };
   }
   const numStr = String(target.NextNumber).padStart(target.Padding || 4, '0');
@@ -122,6 +132,20 @@ export function generateNextDocNumber(
       : s
   );
   return { code, nextSeries };
+}
+
+export function generateNextUniqueDocNumber(
+  seriesList: NumberSeriesItem[],
+  seriesKey: string,
+  existingNumbers: string[],
+  year = String(new Date().getFullYear())
+): { code: string; nextSeries: NumberSeriesItem[] } {
+  const usedNumbers = new Set(existingNumbers.map((number) => number.trim().toLowerCase()));
+  let result = generateNextDocNumber(seriesList, seriesKey, year);
+  while (usedNumbers.has(result.code.trim().toLowerCase())) {
+    result = generateNextDocNumber(result.nextSeries, seriesKey, year);
+  }
+  return result;
 }
 
 /** مصفوفة الصلاحيات حسب الدور الوظيفي (تُطبق على الواجهة وعلى منطق الحفظ/الحذف) */

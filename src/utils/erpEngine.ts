@@ -556,6 +556,20 @@ export function computeStockBalanceByItem(
   return ROUND2(qty);
 }
 
+export function validateSupplyVoucherNumber(
+  voucherNumber: string,
+  existingMovements: Array<Pick<StockMovement, 'DocNo'>>
+): { ok: boolean; errors: string[] } {
+  const normalized = voucherNumber.trim().toLowerCase();
+  const errors: string[] = [];
+  if (!normalized) {
+    errors.push('يجب إدخال رقم سند التوريد يدوياً.');
+  } else if (existingMovements.some((movement) => movement.DocNo.trim().toLowerCase() === normalized)) {
+    errors.push(`رقم سند التوريد «${voucherNumber.trim()}» مستخدم سابقاً.`);
+  }
+  return { ok: errors.length === 0, errors };
+}
+
 export function validateStockMovement(
   movement: Pick<
     StockMovement,

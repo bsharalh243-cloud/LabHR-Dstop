@@ -94,6 +94,7 @@ import {
   createJournalFromVoucher,
   createPayrollJournalEntry,
   createReverseJournalEntry,
+  validateSupplyVoucherNumber,
   validateJournalForPosting,
   validateStockMovement,
 } from './utils/erpEngine';
@@ -108,6 +109,7 @@ import {
 } from './utils/masterControl';
 import {
   generateNextDocNumber,
+  generateNextUniqueDocNumber,
   getActiveUser,
   hasPermission,
   type ImportStagingRow,
@@ -2522,33 +2524,35 @@ export default function App() {
     notify('success', `تم اعتماد أمر الشراء ${target.PurchaseNo}.`);
   };
 
-  const handleReceivePO = (purchaseId: number, warehouseId: number) => {
-    if (denyIfNo(canApprove, 'استلام أصناف أمر شراء')) return;
+  const handleReceivePO = (purchaseId: number, warehouseId: number, supplyVoucherNo: string): boolean => {
+    if (denyIfNo(canApprove, 'استلام أصناف أمر شراء')) return false;
     const target = (db.purchaseOrders ?? []).find((p) => p.PurchaseID === purchaseId);
     if (!target || (target.Status !== 'معتمد' && target.Status !== 'مستلم جزئياً')) {
       notify('error', 'يجب اعتماد أمر الشراء أولاً قبل تنفيذ الاستلام المخزني.');
-      return;
+      return false;
     }
     const wh = (db.warehouses ?? []).find((w) => w.WarehouseID === warehouseId);
     if (!wh) {
       notify('error', 'يرجى اختيار مستودع صحيح للاستلام.');
-      return;
+      return false;
+    }
+    const numberCheck = validateSupplyVoucherNumber(supplyVoucherNo, db.stockMovements ?? []);
+    if (!numberCheck.ok) {
+      notify('error', numberCheck.errors[0]);
+      return false;
     }
     const today = new Date().toISOString().slice(0, 10);
     const stamp = nowTimestamp();
     saveSnapshot(`قبل استلام أمر الشراء ${target.PurchaseNo}`, db);
     setDb((prev) => {
-      let nextSeries = prev.numberSeries ?? [];
       let nextMovId = Math.max(0, ...(prev.stockMovements ?? []).map((m) => m.MovementID)) + 1;
       const newMovs: StockMovement[] = [];
       const updatedLines = target.lines.map((line) => {
         const remaining = Math.max(0, line.Quantity - (line.ReceivedQty || 0));
         if (remaining > 0) {
-          const gen = generateNextDocNumber(nextSeries, 'STK');
-          nextSeries = gen.nextSeries;
           newMovs.push({
             MovementID: nextMovId++,
-            DocNo: gen.code,
+            DocNo: supplyVoucherNo.trim(),
             DocDate: today,
             DocType: 'استلام مخزني',
             ItemID: line.ItemID,
@@ -2571,15 +2575,15 @@ export default function App() {
       });
       return {
         ...prev,
-        numberSeries: nextSeries,
         stockMovements: [...newMovs, ...(prev.stockMovements ?? [])],
         purchaseOrders: (prev.purchaseOrders ?? []).map((p) =>
           p.PurchaseID === purchaseId ? { ...p, Status: 'مستلم بالكامل', lines: updatedLines } : p
         ),
-        auditLog: withAudit(prev, 'اعتماد', 'tblPurchaseOrders', target.PurchaseNo, `استلام مخزني فعلي لأمر الشراء ${target.PurchaseNo} (${newMovs.length} حركات) إلى ${wh.WarehouseName}.`),
+        auditLog: withAudit(prev, 'اعتماد', 'tblPurchaseOrders', supplyVoucherNo.trim(), `استلام مخزني فعلي لأمر الشراء ${target.PurchaseNo} بسند التوريد ${supplyVoucherNo.trim()} (${newMovs.length} حركات) إلى ${wh.WarehouseName}.`),
       };
     });
     notify('success', `تم تنفيذ الاستلام المخزني لأمر الشراء ${target.PurchaseNo} وتحديث أرصدة المستودع.`);
+    return true;
   };
 
   const handleInvoicePO = (purchaseId: number, invoiceRef: string) => {
@@ -2707,25 +2711,35 @@ export default function App() {
   };
 
   const handleAddStockMovement = (
-    m: Omit<StockMovement, 'MovementID' | 'DocNo'>,
+    m: Omit<StockMovement, 'MovementID'>,
     postImmediately: boolean
-  ) => {
-    if (denyIfNo(canCreate, 'تسجيل حركة مخزنية')) return;
-    if (postImmediately && denyIfNo(canApprove, 'ترحيل حركة مخزنية')) return;
+  ): boolean => {
+    if (denyIfNo(canCreate, 'تسجيل حركة مخزنية')) return false;
+    if (postImmediately && denyIfNo(canApprove, 'ترحيل حركة مخزنية')) return false;
     const check = validateStockMovement(m, db.stockMovements ?? []);
     if (!check.ok) {
       notify('error', check.errors[0]);
-      return;
+      return false;
+    }
+    if (m.DocType === 'استلام مخزني') {
+      const numberCheck = validateSupplyVoucherNumber(m.DocNo, db.stockMovements ?? []);
+      if (!numberCheck.ok) {
+        notify('error', numberCheck.errors[0]);
+        return false;
+      }
     }
     const stamp = nowTimestamp();
     setDb((prev) => {
       const list = prev.stockMovements ?? [];
       const nextId = Math.max(0, ...list.map((x) => x.MovementID)) + 1;
-      const { code, nextSeries } = generateNextDocNumber(prev.numberSeries ?? [], 'STK');
+      const isManualSupply = m.DocType === 'استلام مخزني';
+      const generated = isManualSupply
+        ? null
+        : generateNextUniqueDocNumber(prev.numberSeries ?? [], 'STK', list.map((movement) => movement.DocNo));
       const newMov: StockMovement = {
         ...m,
         MovementID: nextId,
-        DocNo: code,
+        DocNo: generated ? generated.code : m.DocNo.trim(),
         Status: postImmediately ? 'مرحّل' : 'مسودة',
         CreatedBy: m.CreatedBy || (activeUser?.FullName || 'مدير النظام'),
         PostedAt: postImmediately ? stamp : '',
@@ -2733,17 +2747,18 @@ export default function App() {
       return {
         ...prev,
         stockMovements: [newMov, ...list],
-        numberSeries: nextSeries,
+        numberSeries: generated?.nextSeries ?? prev.numberSeries,
         auditLog: withAudit(
           prev,
           postImmediately ? 'اعتماد' : 'إضافة',
           'tblStockMovements',
-          code,
+          newMov.DocNo,
           `${postImmediately ? 'تسجيل وترحيل' : 'حفظ مسودة'} حركة (${m.DocType}) كمية ${m.Quantity}.`
         ),
       };
     });
     notify('success', postImmediately ? 'تم تسجيل وترحيل الحركة المخزنية وتحديث الأرصدة.' : 'تم حفظ الحركة المخزنية كمسودة.');
+    return true;
   };
 
   const handlePostStockMovement = (movementId: number) => {
