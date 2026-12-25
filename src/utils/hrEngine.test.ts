@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSeedDatabase } from '../data/seedData';
+import { createEmptyDatabase } from '../data/emptyDatabase';
 import { SCHEMA_TABLES, SCHEMA_RELATIONS, generateAccessSQL } from '../data/schemaBlueprint';
 import {
   canDeleteDepartment,
@@ -110,6 +111,18 @@ import {
   matchesEmployeeDept,
   matchesSearchText,
 } from './filterHelpers';
+
+test('new installations start with no operational records', () => {
+  const db = createEmptyDatabase();
+  const operationalCollections = Object.entries(db).filter(([, value]) => Array.isArray(value));
+
+  assert.ok(operationalCollections.length > 0);
+  for (const [name, records] of operationalCollections) {
+    assert.deepEqual(records, [], `${name} must not include sample business records`);
+  }
+  assert.equal(db.settings.CompanyName, '');
+  assert.equal(db.settings.Currency, '');
+});
 
 test('Decision 1 = Option 2: Employee split into 3 normalized 1:1 tables', () => {
   const names = SCHEMA_TABLES.map((t) => t.tableName);
